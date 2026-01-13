@@ -14,13 +14,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
 const stations = [
-    { name: "Central Park Station", distance: "0.5 miles", bikes: 8, available: true },
-    { name: "Downtown Square", distance: "1.2 miles", bikes: 3, available: true },
+    { name: "People's Park Station", distance: "0.8 km", bikes: 5, available: true },
+    { name: "SM Lanang Premier", distance: "2.5 km", bikes: 12, available: true },
 ];
 
 
 export default function Home() {
-  const mapImage = PlaceHolderImages.find(p => p.id === 'map-stations-bg');
+  const mapImage = PlaceHolderImages.find(p => p.id === 'map-davao-bg');
   const { user, isUserLoading } = useUser();
   const router = useRouter();
 
