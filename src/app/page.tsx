@@ -54,8 +54,8 @@ export default function Home() {
           </div>
         </header>
 
-        <main className="flex-grow flex flex-col overflow-hidden">
-          <div className="relative h-1/2 w-full">
+        <main className="flex-grow flex flex-col overflow-hidden relative">
+          <div className="absolute inset-0 w-full h-full">
             {mapImage && (
               <Image
                 src={mapImage.imageUrl}
@@ -67,8 +67,9 @@ export default function Home() {
               />
             )}
           </div>
-          <div className="flex-grow p-4 overflow-y-auto pb-20">
-            <h2 className="text-lg font-semibold mb-3">Nearby Stations</h2>
+          <div className="absolute bottom-0 left-0 right-0 h-1/2 bg-gradient-to-t from-background to-transparent pointer-events-none" />
+          <div className="relative flex-grow p-4 overflow-y-auto pb-20 flex flex-col justify-end">
+            <h2 className="text-lg font-semibold mb-3 text-card-foreground">Nearby Stations</h2>
             <div className="space-y-3">
                 {stations.map((station) => (
                     <Card key={station.name} className="flex items-center p-4">
