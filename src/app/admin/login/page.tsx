@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { signInWithEmailAndPassword, onAuthStateChanged } from 'firebase/auth';
+import { signInWithEmailAndPassword, onAuthStateChanged, createUserWithEmailAndPassword } from 'firebase/auth';
 import { Bike } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -23,6 +23,7 @@ const loginSchema = z.object({
 type LoginFormValues = z.infer<typeof loginSchema>;
 
 const ADMIN_EMAIL = 'admin@ebike.com';
+const ADMIN_PASSWORD = 'admin123';
 
 export default function AdminLoginPage() {
   const auth = useAuth();
@@ -43,7 +44,7 @@ export default function AdminLoginPage() {
 
   const loginForm = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: 'admin@ebike.com', password: 'admin123' },
+    defaultValues: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD },
   });
 
   const handleLogin = async (data: LoginFormValues) => {
@@ -62,11 +63,18 @@ export default function AdminLoginPage() {
       router.push('/admin');
     } catch (error: any) {
       if (error.code === 'auth/user-not-found') {
-           toast({
-            variant: 'destructive',
-            title: 'Admin Account Not Found',
-            description: 'The admin account needs to be created in Firebase Authentication.',
-           });
+          try {
+            toast({ title: 'Admin Account Not Found', description: 'Creating it for you now...' });
+            await createUserWithEmailAndPassword(auth, data.email, data.password);
+            toast({ title: 'Account Created & Logged In', description: 'Welcome to the Admin Panel!' });
+            router.push('/admin');
+          } catch (creationError: any) {
+             toast({
+                variant: 'destructive',
+                title: 'Setup Failed',
+                description: `Could not create the admin account: ${creationError.message}`,
+             });
+          }
       } else if (error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
         toast({
             variant: 'destructive',
