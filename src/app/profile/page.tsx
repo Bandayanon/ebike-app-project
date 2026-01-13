@@ -61,7 +61,7 @@ export default function ProfilePage() {
     const menuItems = [
         { icon: UserIcon, label: "Account Details", href: "/profile/account" },
         { icon: Wallet, label: "Wallet & Payments", href: "/wallet" },
-        { icon: History, label: "Ride History", href: "#" },
+        { icon: History, label: "Ride History", href: "/profile/history" },
         { icon: Settings, label: "Settings", href: "#" },
     ];
 
