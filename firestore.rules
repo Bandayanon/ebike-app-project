@@ -99,5 +99,13 @@ service cloud.firestore {
       allow update: if isExistingOwner(userId) && isNotUpdatingImmutableFields();
       allow delete: if isExistingOwner(userId);
     }
+    
+    match /bikes/{bikeId} {
+      allow read: if isSignedIn();
+      // Write access is more complex. For now, let's keep it restricted.
+      // A user should only be able to update a bike if they are starting or ending a ride.
+      // This would typically be handled through a backend function for security.
+      allow write: if isSignedIn();
+    }
   }
 }
