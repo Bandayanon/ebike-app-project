@@ -12,6 +12,7 @@ import {
   User,
 } from 'firebase/auth';
 import { doc } from 'firebase/firestore';
+import { Bike } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -137,7 +138,14 @@ export default function LoginPage() {
 
   return (
     <MobileShell>
-      <div className="flex h-full w-full items-center justify-center p-4">
+      <div className="flex h-full w-full flex-col items-center justify-center p-4">
+        <div className="text-center mb-8">
+            <div className="inline-block p-4 bg-primary text-primary-foreground rounded-full">
+                <Bike className="w-10 h-10" />
+            </div>
+            <h1 className="text-2xl font-bold mt-4">E-Bike Navigator</h1>
+        </div>
+
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full max-w-sm">
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="login">Login</TabsTrigger>
