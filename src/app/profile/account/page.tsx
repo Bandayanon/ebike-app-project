@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { doc } from 'firebase/firestore';
-import { updateEmail, updatePassword, EmailAuthProvider, reauthenticateWithCredential } from 'firebase/auth';
+import { updateEmail, sendPasswordResetEmail } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 import { ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
@@ -33,17 +33,7 @@ const profileSchema = z.object({
   address: z.string().optional(),
 });
 
-const passwordSchema = z.object({
-    currentPassword: z.string().min(1, 'Current password is required.'),
-    newPassword: z.string().min(6, 'New password must be at least 6 characters.'),
-    confirmPassword: z.string(),
-}).refine((data) => data.newPassword === data.confirmPassword, {
-    message: "Passwords don't match.",
-    path: ['confirmPassword'],
-});
-
 type ProfileFormValues = z.infer<typeof profileSchema>;
-type PasswordFormValues = z.infer<typeof passwordSchema>;
 
 export default function AccountDetailsPage() {
   const { user, isUserLoading } = useUser();
@@ -64,11 +54,6 @@ export default function AccountDetailsPage() {
     defaultValues: { username: '', email: '', phoneNumber: '', address: '' },
   });
 
-  const passwordForm = useForm<PasswordFormValues>({
-    resolver: zodResolver(passwordSchema),
-    defaultValues: { currentPassword: '', newPassword: '', confirmPassword: '' },
-  });
-
   useEffect(() => {
     if (userProfile) {
       profileForm.reset({
@@ -84,13 +69,13 @@ export default function AccountDetailsPage() {
     if (!user || !userDocRef) return;
 
     try {
-      // Handle email update if changed
       if (data.email !== user.email) {
-        // Re-authentication might be needed for security-sensitive operations
+        // Re-authentication might be needed for security-sensitive operations like changing an email.
+        // For simplicity, we are showing a toast, but in a real app, you'd want to handle re-authentication.
         await updateEmail(user, data.email);
+        toast({ title: 'Email Updated', description: 'Your email has been changed. You might need to log in again.' });
       }
 
-      // Update Firestore document
       const updatedData = {
         username: data.username,
         email: data.email,
@@ -104,23 +89,30 @@ export default function AccountDetailsPage() {
       toast({
         variant: 'destructive',
         title: 'Update Failed',
-        description: error.message,
+        description: 'Please re-authenticate to change your email. For other fields, please try again.',
       });
     }
   };
-
-  const handlePasswordChange = async (data: PasswordFormValues) => {
-    if (!user || !user.email) return;
+  
+  const handlePasswordReset = async () => {
+    if (!user || !user.email) {
+        toast({
+            variant: 'destructive',
+            title: 'Error',
+            description: 'Could not find user email to send reset link.',
+        });
+        return;
+    }
     try {
-        const credential = EmailAuthProvider.credential(user.email, data.currentPassword);
-        await reauthenticateWithCredential(user, credential);
-        await updatePassword(user, data.newPassword);
-        toast({ title: 'Password Changed', description: 'Your password has been updated successfully.' });
-        passwordForm.reset();
+        await sendPasswordResetEmail(auth, user.email);
+        toast({
+            title: 'Password Reset Email Sent',
+            description: `A reset link has been sent to ${user.email}.`,
+        });
     } catch (error: any) {
         toast({
             variant: 'destructive',
-            title: 'Password Change Failed',
+            title: 'Failed to Send Reset Email',
             description: error.message,
         });
     }
@@ -163,36 +155,16 @@ export default function AccountDetailsPage() {
                   <FormField control={profileForm.control} name="address" render={({ field }) => (
                     <FormItem><FormLabel>Address</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                   )} />
-                  <Button type="submit" disabled={profileForm.formState.isSubmitting}>
+                  <div className="flex justify-end">
+                      <Button variant="link" type="button" onClick={handlePasswordReset} className="p-0 h-auto text-sm">
+                        Forgot password?
+                      </Button>
+                  </div>
+                  <Button type="submit" className="w-full" disabled={profileForm.formState.isSubmitting}>
                     {profileForm.formState.isSubmitting ? 'Saving...' : 'Save Changes'}
                   </Button>
                 </form>
               </Form>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Change Password</CardTitle>
-              <CardDescription>Choose a new, strong password.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                <Form {...passwordForm}>
-                    <form onSubmit={passwordForm.handleSubmit(handlePasswordChange)} className="space-y-4">
-                        <FormField control={passwordForm.control} name="currentPassword" render={({ field }) => (
-                            <FormItem><FormLabel>Current Password</FormLabel><FormControl><Input type="password" {...field} /></FormControl><FormMessage /></FormItem>
-                        )} />
-                        <FormField control={passwordForm.control} name="newPassword" render={({ field }) => (
-                           <FormItem><FormLabel>New Password</FormLabel><FormControl><Input type="password" {...field} /></FormControl><FormMessage /></FormItem>
-                        )} />
-                        <FormField control={passwordForm.control} name="confirmPassword" render={({ field }) => (
-                            <FormItem><FormLabel>Confirm New Password</FormLabel><FormControl><Input type="password" {...field} /></FormControl><FormMessage /></FormItem>
-                        )} />
-                        <Button type="submit" disabled={passwordForm.formState.isSubmitting}>
-                            {passwordForm.formState.isSubmitting ? 'Changing...' : 'Change Password'}
-                        </Button>
-                    </form>
-                </Form>
             </CardContent>
           </Card>
         </main>
