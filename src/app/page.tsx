@@ -1,12 +1,36 @@
+'use client';
+
 import { Search } from "lucide-react";
 import Image from "next/image";
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
+
 import { BottomNav } from "@/components/bottom-nav";
 import { Input } from "@/components/ui/input";
 import { MobileShell } from "@/components/mobile-shell";
+import { useUser } from '@/firebase';
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 
 export default function Home() {
   const mapImage = PlaceHolderImages.find(p => p.id === 'map-bg');
+  const { user, isUserLoading } = useUser();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/login');
+    }
+  }, [user, isUserLoading, router]);
+
+  if (isUserLoading || !user) {
+    return (
+      <MobileShell>
+        <div className="flex h-full w-full items-center justify-center">
+          <p>Loading...</p>
+        </div>
+      </MobileShell>
+    );
+  }
 
   return (
     <MobileShell>

@@ -1,3 +1,5 @@
+'use client';
+
 import { BottomNav } from "@/components/bottom-nav";
 import { MobileShell } from "@/components/mobile-shell";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -5,10 +7,22 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ChevronRight, History, LogOut, CreditCard, Settings, User as UserIcon } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from 'next/navigation';
+import { useAuth, useUser } from '@/firebase';
 import { PlaceHolderImages } from "@/lib/placeholder-images";
+import { signOut } from 'firebase/auth';
 
 export default function ProfilePage() {
     const avatarImage = PlaceHolderImages.find(p => p.id === 'user-avatar');
+    const { user } = useUser();
+    const auth = useAuth();
+    const router = useRouter();
+
+    const handleLogout = async () => {
+        await signOut(auth);
+        router.push('/login');
+    };
+
     const menuItems = [
         { icon: UserIcon, label: "Account Details", href: "#" },
         { icon: CreditCard, label: "Payment Options", href: "#" },
@@ -20,11 +34,11 @@ export default function ProfilePage() {
       <div className="relative h-full w-full flex flex-col bg-muted/30">
         <header className="p-4 pt-12 flex flex-col items-center gap-2 bg-card">
             <Avatar className="w-24 h-24 border-4 border-primary/50">
-                {avatarImage && <AvatarImage src={avatarImage.imageUrl} data-ai-hint={avatarImage.imageHint} />}
-                <AvatarFallback>UN</AvatarFallback>
+                {avatarImage && <AvatarImage src={user?.photoURL || avatarImage.imageUrl} data-ai-hint={avatarImage.imageHint} />}
+                <AvatarFallback>{user?.email?.charAt(0).toUpperCase() || 'U'}</AvatarFallback>
             </Avatar>
-            <h1 className="text-2xl font-bold text-foreground">User Name</h1>
-            <p className="text-muted-foreground">user.name@example.com</p>
+            <h1 className="text-2xl font-bold text-foreground">{user?.displayName || 'User Name'}</h1>
+            <p className="text-muted-foreground">{user?.email}</p>
         </header>
 
         <main className="flex-grow overflow-y-auto p-4">
@@ -41,7 +55,7 @@ export default function ProfilePage() {
                     ))}
                 </ul>
             </Card>
-            <Button variant="ghost" className="w-full mt-6 text-destructive hover:text-destructive flex items-center gap-2">
+            <Button variant="ghost" onClick={handleLogout} className="w-full mt-6 text-destructive hover:text-destructive flex items-center gap-2">
                 <LogOut className="w-5 h-5"/>
                 <span>Logout</span>
             </Button>
