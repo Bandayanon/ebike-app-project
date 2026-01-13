@@ -7,6 +7,12 @@
       "imageHint": "philippines aerial"
     },
     {
+      "id": "map-stations-bg",
+      "description": "A map with several location markers for e-bike stations",
+      "imageUrl": "https://images.unsplash.com/photo-1552853160-8ec65527b252?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxtYXAlMjBzdGF0aW9uc3xlbnwwfHx8fDE3NjgzMTAwMjl8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "map stations"
+    },
+    {
       "id": "user-avatar",
       "description": "Placeholder for user avatar",
       "imageUrl": "https://images.unsplash.com/photo-1599566147214-ce487862ea4f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxwZXJzb24lMjBmYWNlfGVufDB8fHx8MTc2ODIxNzE0N3ww&ixlib=rb-4.1.0&q=80&w=1080",

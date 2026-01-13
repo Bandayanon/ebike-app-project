@@ -1,6 +1,6 @@
 'use client';
 
-import { Search } from "lucide-react";
+import { Bike, Search } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
@@ -10,9 +10,19 @@ import { Input } from "@/components/ui/input";
 import { MobileShell } from "@/components/mobile-shell";
 import { useUser } from '@/firebase';
 import { PlaceHolderImages } from "@/lib/placeholder-images";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+
+const stations = [
+    { name: "Central Park Station", distance: "0.5 miles", bikes: 8, available: true },
+    { name: "Downtown Square", distance: "1.2 miles", bikes: 3, available: true },
+    { name: "City Library", distance: "1.8 miles", bikes: 0, available: false },
+    { name: "Beachfront Dock", distance: "2.5 miles", bikes: 12, available: true },
+];
+
 
 export default function Home() {
-  const mapImage = PlaceHolderImages.find(p => p.id === 'map-bg');
+  const mapImage = PlaceHolderImages.find(p => p.id === 'map-stations-bg');
   const { user, isUserLoading } = useUser();
   const router = useRouter();
 
@@ -35,19 +45,19 @@ export default function Home() {
   return (
     <MobileShell>
       <div className="relative h-full w-full flex flex-col">
-        <header className="absolute top-0 left-0 right-0 p-4 z-10 pt-8">
+        <header className="p-4 pt-8 border-b">
           <div className="relative">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
             <Input
               type="search"
               placeholder="Find E-Bike Station..."
-              className="pl-11 h-12 w-full rounded-full bg-card/90 shadow-md backdrop-blur-sm text-base"
+              className="pl-11 h-12 w-full rounded-xl bg-card text-base"
             />
           </div>
         </header>
 
-        <main className="flex-grow">
-          <div className="absolute inset-0">
+        <main className="flex-grow flex flex-col overflow-hidden">
+          <div className="relative h-1/2 w-full">
             {mapImage && (
               <Image
                 src={mapImage.imageUrl}
@@ -58,7 +68,25 @@ export default function Home() {
                 data-ai-hint={mapImage.imageHint}
               />
             )}
-            <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-background to-transparent pointer-events-none" />
+          </div>
+          <div className="flex-grow p-4 overflow-y-auto pb-20">
+            <h2 className="text-lg font-semibold mb-3">Nearby Stations</h2>
+            <div className="space-y-3">
+                {stations.map((station) => (
+                    <Card key={station.name} className="flex items-center p-4">
+                        <div className="p-3 bg-primary/10 rounded-lg mr-4">
+                            <Bike className="w-6 h-6 text-primary" />
+                        </div>
+                        <div className="flex-grow">
+                            <h3 className="font-semibold">{station.name}</h3>
+                            <p className="text-sm text-muted-foreground">{station.distance}</p>
+                        </div>
+                        <Badge variant={station.available ? "secondary" : "destructive"} className="flex-shrink-0">
+                            {station.available ? `${station.bikes} bikes` : "Full"}
+                        </Badge>
+                    </Card>
+                ))}
+            </div>
           </div>
         </main>
         
