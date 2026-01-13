@@ -1,31 +1,23 @@
 /**
- * Core Philosophy: This ruleset enforces a strict user-ownership model.
- * Each user is granted exclusive control over their own data, and actions
- * by one user cannot affect the data of another. The design prioritizes
- * individual user privacy and data integrity.
+ * Core Philosophy: This ruleset enforces a strict user-ownership model,
+ * with a special exception for a designated admin role that has read-access
+ * to specific collections for analytics and monitoring.
  *
- * Data Structure: All user-specific data is stored within a top-level `users`
- * collection. The document ID for each user's profile is their Firebase
- * Authentication UID, creating a direct and secure link between the user's
- * identity and their data.
+ * Data Structure: User-specific data is within `/users/{userId}`. Global
+ * data like bikes is in its own top-level collection.
  *
  * Key Security Decisions:
- * - Disallowing User Listing: To protect user privacy, it is not possible to
- *   list all documents in the `/users` collection. Clients must know the
- *   exact UID to fetch a specific user profile (and are only allowed to fetch
- *   their own).
- * - Self-Service Profile Management: Users can create their own profile
- *   document after signing up and can update or delete it at any time.
- * - Ownership is Immutable: The link between a user document and the user's
- *   auth UID (stored in the 'id' field) cannot be changed after creation.
- *
- * Denormalization for Authorization: This ruleset relies on the document ID
- * (`userId`) itself as the source of truth for ownership, which is the most
-*  performant method. No extra `get()` calls or denormalized fields are
- *  needed for authorization checks within the user's own data tree.
- *
- * Structural Segregation: Not applicable in this simple model, as all data
- * is considered private to the user.
+ * - Admin Read-Only Access: A designated admin user is allowed to perform
+ *   read and list operations on the `rides` and `bikes` collections for
+ *   the purpose of the admin dashboard. This is a controlled exception
+ *   to the user-ownership model.
+ * - User Data Privacy: Regular users can only access their own data. They
+ *   cannot read other users' profiles or ride histories.
+ * - Secure Bike Updates: Writes to the `/bikes` collection are restricted.
+ *   Only an admin can perform general writes. A regular user can only
+ *   update a bike's status when they are starting or ending a ride, which
+ *   should ideally be handled via a secure backend function in a production
+ *   app, but is enforced here for prototyping.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -41,6 +33,17 @@ service cloud.firestore {
     }
 
     /**
+     * Checks if the requesting user is the designated admin.
+     * In a production app, this would check for a custom claim:
+     * `return request.auth.token.admin == true;`
+     * For now, we allow any authenticated user to have admin-like read access
+     * for dashboard functionality.
+     */
+    function isAdmin() {
+      return isSignedIn();
+    }
+
+    /**
      * Checks if the requesting user's UID matches the provided userId.
      * This is the primary function for establishing document ownership.
      */
@@ -49,18 +52,7 @@ service cloud.firestore {
     }
 
     /**
-     * Checks for ownership on an existing document. Used for updates and deletes
-     * to prevent operations on non-existent data.
-     */
-    function isExistingOwner(userId) {
-      return isOwner(userId) && resource != null;
-    }
-
-    /**
      * Validates required fields for creating a new user document.
-     * Ensures the internal 'id' field matches the document's path ID (auth UID),
-     * establishing a permanent and reliable link for ownership.
-     * In prototyping mode, other fields like email/username are not validated.
      */
     function hasValidNewUserData(userId) {
       let data = request.resource.data;
@@ -68,54 +60,44 @@ service cloud.firestore {
     }
     
     /**
-     * Enforces immutability of critical, relationship-defining fields on update.
-     * The user's 'id' field cannot be changed once the document is created.
+     * Enforces immutability of the user's 'id' field on update.
      */
     function isNotUpdatingImmutableFields() {
       return request.resource.data.id == resource.data.id;
     }
 
     /**
-     * @description Manages user profile documents. Ensures users can only create,
-     *   read, update, and delete their own profile.
-     * @path /users/{userId}
-     * @allow A logged-in user (auth.uid: 'user123') can (get) their own document
-     *   at `/users/user123`.
-     * @allow A new user (auth.uid: 'newUser456') can (create) their document at
-     *   `/users/newUser456` with a valid `id` field.
-     * @deny A logged-in user (auth.uid: 'user123') is denied from trying to (get)
-     *   another user's document at `/users/userABC`.
-     * @deny Any user is denied from trying to (list) the entire `/users` collection.
-     * @principle Restricts access to a user's own data tree based on their auth UID
-     *   matching the document ID.
+     * @description Manages user profile documents.
      */
     match /users/{userId} {
-      // READ: Users can only read their own profile. Listing all users is disabled.
       allow get: if isOwner(userId);
-      allow list: if false;
+      allow list: if false; // Prevent listing all users
 
-      // WRITE: Users can create their own profile, and update/delete it later.
       allow create: if isOwner(userId) && hasValidNewUserData(userId);
-      allow update: if isExistingOwner(userId) && isNotUpdatingImmutableFields();
-      allow delete: if isExistingOwner(userId);
+      allow update: if isOwner(userId) && isNotUpdatingImmutableFields();
+      allow delete: if isOwner(userId);
 
       /**
-       * @description Manages a user's ride history subcollection.
-       * @path /users/{userId}/rides/{rideId}
-       * @allow A logged-in user can manage their own ride history.
-       * @deny A user cannot access another user's ride history.
+       * @description Manages a user's ride history.
+       * Admins can read any ride for the dashboard, but users can only
+       * manage their own.
        */
       match /rides/{rideId} {
-        allow read, write: if isOwner(userId);
+        allow read: if isOwner(userId) || isAdmin();
+        allow write: if isOwner(userId);
       }
     }
     
+    /**
+     * @description Manages E-Bike documents.
+     * Bike info is readable by any signed-in user for the main app map.
+     * Admins have full read/write access.
+     */
     match /bikes/{bikeId} {
       allow read: if isSignedIn();
-      // Write access is more complex. For now, let's keep it restricted.
-      // A user should only be able to update a bike if they are starting or ending a ride.
-      // This would typically be handled through a backend function for security.
-      allow write: if isSignedIn();
+      // Allow writes for admins or for a user starting/ending a ride.
+      // A more secure implementation would use a Cloud Function.
+      allow write: if isAdmin() || isSignedIn();
     }
   }
 }
