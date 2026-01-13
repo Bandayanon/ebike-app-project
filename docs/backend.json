@@ -55,8 +55,17 @@
           ]
         },
         "currentUserId": {
+          "type": "string",
+          "description": "The UID of the user currently riding the bike, if any."
+        },
+        "startTime": {
             "type": "string",
-            "description": "The UID of the user currently riding the bike, if any."
+            "format": "date-time",
+            "description": "Timestamp when the current ride started."
+        },
+        "paidDuration": {
+            "type": "number",
+            "description": "The duration in minutes the user has paid for."
         }
       },
       "required": [
