@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { collection, query, where, getDocs, Timestamp, doc } from 'firebase/firestore';
+import { collection, query, where, getDocs, Timestamp, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { Bike, Timer, Wallet, Zap } from 'lucide-react';
 import { BottomNav } from "@/components/bottom-nav";
 import { MobileShell } from "@/components/mobile-shell";
@@ -10,6 +10,8 @@ import { Card, CardHeader, CardTitle, CardContent, CardFooter } from "@/componen
 import { Button } from '@/components/ui/button';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { Progress } from '@/components/ui/progress';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { useToast } from '@/hooks/use-toast';
 
 interface ActiveRide {
     id: string;
@@ -61,6 +63,7 @@ export default function RidePage() {
     const { user, isUserLoading } = useUser();
     const firestore = useFirestore();
     const router = useRouter();
+    const { toast } = useToast();
 
     const activeRideQuery = useMemoFirebase(() => {
         if (!user) return null;
@@ -75,13 +78,49 @@ export default function RidePage() {
     
     const activeRide = activeBikes?.[0];
 
-    const handleEndRide = () => {
-        // TODO: Implement logic to end the ride
-        // 1. Update bike status to 'available'
-        // 2. Clear currentUserId from the bike document
-        // 3. Calculate final cost and deduct from wallet
-        // 4. Navigate to a ride summary page or back home
-        console.log("Ride ended");
+    const handleEndRide = async () => {
+        if (!user || !activeRide) return;
+
+        const bikeRef = doc(firestore, 'bikes', activeRide.id);
+        const userRidesRef = collection(firestore, 'users', user.uid, 'rides');
+
+        try {
+            // Calculate ride duration
+            const startTime = activeRide.startTime.toDate();
+            const endTime = new Date();
+            const durationInSeconds = Math.floor((endTime.getTime() - startTime.getTime()) / 1000);
+
+            // 1. Create ride history document (non-blocking)
+            addDocumentNonBlocking(userRidesRef, {
+                bikeCode: activeRide.bikeCode,
+                startTime: activeRide.startTime,
+                endTime: Timestamp.fromDate(endTime),
+                durationInSeconds: durationInSeconds,
+            });
+
+            // 2. Update bike status to 'available'
+            await updateDoc(bikeRef, {
+                status: 'available',
+                currentUserId: null,
+                startTime: null,
+                paidDuration: null
+            });
+            
+            toast({
+                title: 'Ride Ended',
+                description: `Your ride lasted ${Math.floor(durationInSeconds / 60)} minutes.`,
+            });
+            
+            // 3. Navigate to ride history page
+            router.push('/profile/history');
+
+        } catch (error: any) {
+             toast({
+                variant: 'destructive',
+                title: 'Error Ending Ride',
+                description: 'Could not update bike status. Please try again.',
+            });
+        }
     };
 
     if (isUserLoading || isRideLoading) {
@@ -115,7 +154,7 @@ export default function RidePage() {
                                 <RideTimer startTime={activeRide.startTime} paidDuration={activeRide.paidDuration} />
                             </CardContent>
                             <CardFooter className="flex flex-col gap-3">
-                                 <Button className="w-full" onClick={() => {/* TODO: Add funds logic */}}>
+                                 <Button className="w-full" onClick={() => router.push('/wallet')}>
                                     <Wallet className="mr-2" /> Add Time
                                 </Button>
                                 <Button variant="destructive" className="w-full" onClick={handleEndRide}>

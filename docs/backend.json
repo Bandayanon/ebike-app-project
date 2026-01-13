@@ -59,18 +59,50 @@
           "description": "The UID of the user currently riding the bike, if any."
         },
         "startTime": {
-            "type": "string",
-            "format": "date-time",
-            "description": "Timestamp when the current ride started."
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the current ride started."
         },
         "paidDuration": {
-            "type": "number",
-            "description": "The duration in minutes the user has paid for."
+          "type": "number",
+          "description": "The duration in minutes the user has paid for."
         }
       },
       "required": [
         "bikeCode",
         "status"
+      ]
+    },
+    "Ride": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Ride",
+      "type": "object",
+      "description": "Represents a completed ride session for a user.",
+      "properties": {
+        "bikeCode": {
+          "type": "string",
+          "description": "The code of the bike used for the ride."
+        },
+        "startTime": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the ride started."
+        },
+        "endTime": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the ride ended."
+        },
+        "durationInSeconds": {
+          "type": "number",
+          "description": "Total duration of the ride in seconds."
+        }
+      },
+      "required": [
+        "bikeCode",
+        "startTime",
+        "endTime",
+        "durationInSeconds"
       ]
     }
   },
@@ -99,19 +131,39 @@
         }
       },
       {
+        "path": "/users/{userId}/rides/{rideId}",
+        "definition": {
+          "entityName": "Ride",
+          "schema": {
+            "$ref": "#/backend/entities/Ride"
+          },
+          "description": "Stores the ride history for a specific user. Only the user can create, read, and delete their own ride history.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user, matching the Firebase Auth UID."
+            },
+            {
+              "name": "rideId",
+              "description": "The unique identifier for the ride."
+            }
+          ]
+        }
+      },
+      {
         "path": "/bikes/{bikeId}",
         "definition": {
-            "entityName": "Bike",
-            "schema": {
-                "$ref": "#/backend/entities/Bike"
-            },
-            "description": "Stores information about individual E-Bikes. Bike documents are publicly readable but writes are restricted.",
-            "params": [
-                {
-                    "name": "bikeId",
-                    "description": "The unique document identifier for the bike."
-                }
-            ]
+          "entityName": "Bike",
+          "schema": {
+            "$ref": "#/backend/entities/Bike"
+          },
+          "description": "Stores information about individual E-Bikes. Bike documents are publicly readable but writes are restricted.",
+          "params": [
+            {
+              "name": "bikeId",
+              "description": "The unique document identifier for the bike."
+            }
+          ]
         }
       }
     ],

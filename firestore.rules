@@ -98,6 +98,16 @@ service cloud.firestore {
       allow create: if isOwner(userId) && hasValidNewUserData(userId);
       allow update: if isExistingOwner(userId) && isNotUpdatingImmutableFields();
       allow delete: if isExistingOwner(userId);
+
+      /**
+       * @description Manages a user's ride history subcollection.
+       * @path /users/{userId}/rides/{rideId}
+       * @allow A logged-in user can manage their own ride history.
+       * @deny A user cannot access another user's ride history.
+       */
+      match /rides/{rideId} {
+        allow read, write: if isOwner(userId);
+      }
     }
     
     match /bikes/{bikeId} {
