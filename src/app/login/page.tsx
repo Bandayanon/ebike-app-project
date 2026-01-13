@@ -143,7 +143,7 @@ export default function LoginPage() {
             <div className="inline-block p-4 bg-primary text-primary-foreground rounded-full">
                 <Bike className="w-10 h-10" />
             </div>
-            <h1 className="text-2xl font-bold mt-4">E-Bike Navigator</h1>
+            <h1 className="text-4xl font-bold mt-4 font-headline tracking-tight">Stride</h1>
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full max-w-sm">
@@ -155,7 +155,7 @@ export default function LoginPage() {
             <Card>
               <CardHeader>
                 <CardTitle>Login</CardTitle>
-                <CardDescription>Access your E-Bike account.</CardDescription>
+                <CardDescription>Access your Stride account.</CardDescription>
               </CardHeader>
               <CardContent>
                 <Form {...loginForm}>
@@ -198,7 +198,7 @@ export default function LoginPage() {
             <Card>
               <CardHeader>
                 <CardTitle>Register</CardTitle>
-                <CardDescription>Create a new E-Bike account.</CardDescription>
+                <CardDescription>Create a new Stride account.</CardDescription>
               </CardHeader>
               <CardContent>
                 <Form {...registerForm}>
