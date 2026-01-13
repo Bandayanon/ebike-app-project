@@ -2,13 +2,13 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { collection, query, where, getDocs, Timestamp, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { collection, query, where, getDocs, Timestamp, doc, serverTimestamp, updateDoc, writeBatch, increment } from 'firebase/firestore';
 import { Bike, Timer, Wallet, Zap } from 'lucide-react';
 import { BottomNav } from "@/components/bottom-nav";
 import { MobileShell } from "@/components/mobile-shell";
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from '@/components/ui/button';
-import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useUser, useFirestore, useCollection, useDoc, useMemoFirebase } from '@/firebase';
 import { Progress } from '@/components/ui/progress';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useToast } from '@/hooks/use-toast';
@@ -18,6 +18,10 @@ interface ActiveRide {
     bikeCode: string;
     startTime: Timestamp;
     paidDuration: number; // in minutes
+}
+
+interface UserProfile {
+    balance: number;
 }
 
 const RideTimer = ({ startTime, paidDuration }: { startTime: Timestamp, paidDuration: number }) => {
@@ -39,14 +43,16 @@ const RideTimer = ({ startTime, paidDuration }: { startTime: Timestamp, paidDura
         return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
     };
 
-    const remainingMinutes = Math.max(0, paidDuration - Math.floor(elapsedSeconds / 60));
-    const progress = (remainingMinutes / paidDuration) * 100;
+    const totalPaidSeconds = paidDuration * 60;
+    const remainingSeconds = Math.max(0, totalPaidSeconds - elapsedSeconds);
+    const remainingMinutes = Math.ceil(remainingSeconds / 60);
+    const progress = (remainingSeconds / totalPaidSeconds) * 100;
 
     return (
         <div className="space-y-4 text-center">
             <div>
                 <p className="text-sm text-muted-foreground">Time Remaining</p>
-                <p className="text-3xl font-bold">{Math.ceil(remainingMinutes)} min</p>
+                <p className="text-3xl font-bold">{remainingMinutes} min</p>
                 <Progress value={progress} className="h-2 mt-2" />
             </div>
             <div>
@@ -74,9 +80,60 @@ export default function RidePage() {
         );
     }, [firestore, user]);
 
+    const userDocRef = useMemoFirebase(() => {
+      if (!user) return null;
+      return doc(firestore, 'users', user.uid);
+    }, [firestore, user]);
+
+    const { data: userProfile } = useDoc<UserProfile>(userDocRef);
     const { data: activeBikes, isLoading: isRideLoading } = useCollection<ActiveRide>(activeRideQuery);
     
     const activeRide = activeBikes?.[0];
+
+    const handleAddTime = async () => {
+        if (!user || !activeRide || !userDocRef || !userProfile) return;
+
+        const additionalHourCost = 50;
+        if (userProfile.balance < additionalHourCost) {
+            toast({
+                variant: 'destructive',
+                title: 'Insufficient Funds',
+                description: `You need at least ₱${additionalHourCost.toFixed(2)} to add another hour.`
+            });
+            router.push('/wallet');
+            return;
+        }
+
+        const bikeRef = doc(firestore, 'bikes', activeRide.id);
+
+        try {
+            const batch = writeBatch(firestore);
+
+            batch.update(bikeRef, {
+                paidDuration: increment(60) // Add 60 minutes
+            });
+
+            batch.update(userDocRef, {
+                balance: increment(-additionalHourCost)
+            });
+
+            await batch.commit();
+
+            toast({
+                title: 'Time Added',
+                description: '1 hour has been added to your ride.',
+            });
+
+        } catch (error) {
+            console.error("Error adding time:", error);
+            toast({
+                variant: "destructive",
+                title: "Error",
+                description: "Could not add time to your ride. Please try again.",
+            });
+        }
+    };
+
 
     const handleEndRide = async () => {
         if (!user || !activeRide) return;
@@ -154,8 +211,8 @@ export default function RidePage() {
                                 <RideTimer startTime={activeRide.startTime} paidDuration={activeRide.paidDuration} />
                             </CardContent>
                             <CardFooter className="flex flex-col gap-3">
-                                 <Button className="w-full" onClick={() => router.push('/wallet')}>
-                                    <Wallet className="mr-2" /> Add Time
+                                 <Button className="w-full" onClick={handleAddTime}>
+                                    <Wallet className="mr-2" /> Add 1 Hour (₱50.00)
                                 </Button>
                                 <Button variant="destructive" className="w-full" onClick={handleEndRide}>
                                     End Ride

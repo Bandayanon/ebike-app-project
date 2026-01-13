@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useRouter } from 'next/navigation';
+import { collection, query, where, getDocs, writeBatch, doc } from 'firebase/firestore';
 
 import { BottomNav } from "@/components/bottom-nav";
 import { MobileShell } from "@/components/mobile-shell";
@@ -14,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
+import { useFirestore, useUser, useDoc, useMemoFirebase } from '@/firebase';
 
 const unlockSchema = z.object({
   bikeId: z.string()
@@ -24,9 +26,22 @@ const unlockSchema = z.object({
 
 type UnlockFormValues = z.infer<typeof unlockSchema>;
 
+interface UserProfile {
+    balance: number;
+}
+
 export default function ScanPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const firestore = useFirestore();
+  const { user } = useUser();
+
+  const userDocRef = useMemoFirebase(() => {
+    if (!user) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [firestore, user]);
+
+  const { data: userProfile } = useDoc<UserProfile>(userDocRef);
 
   const form = useForm<UnlockFormValues>({
     resolver: zodResolver(unlockSchema),
@@ -35,22 +50,87 @@ export default function ScanPage() {
     },
   });
 
-  // TODO: Implement bike lookup and unlocking logic
   const onSubmit = async (data: UnlockFormValues) => {
+    if (!user || !userProfile || !userDocRef) {
+        toast({
+            variant: "destructive",
+            title: "Error",
+            description: "You must be logged in to start a ride.",
+        });
+        return;
+    }
+    
+    const initialCost = 120;
+    if (userProfile.balance < initialCost) {
+        toast({
+            variant: "destructive",
+            title: "Insufficient Funds",
+            description: `You need at least ₱${initialCost.toFixed(2)} to start a ride. Please add funds to your wallet.`,
+        });
+        router.push('/wallet');
+        return;
+    }
+
+    form.formState.isSubmitting = true;
     toast({
       title: "Looking up bike...",
       description: `Searching for bike with ID: ${data.bikeId}`,
     });
 
-    // Placeholder for database lookup
-    console.log("Submitted Bike ID:", data.bikeId);
-    
-    // In a real implementation, you would:
-    // 1. Query the 'bikes' collection for a document with bikeCode === data.bikeId
-    // 2. Check if the bike exists and is available
-    // 3. If so, update its status to 'in_use' and associate it with the user
-    // 4. Navigate to the active ride page: router.push('/ride');
-    // 5. If not, show an error toast.
+    const bikesRef = collection(firestore, 'bikes');
+    const q = query(bikesRef, where("bikeCode", "==", data.bikeId));
+
+    try {
+        const querySnapshot = await getDocs(q);
+
+        if (querySnapshot.empty) {
+            toast({ variant: "destructive", title: "Bike Not Found", description: "No bike found with that ID. Please check and try again." });
+            return;
+        }
+
+        const bikeDoc = querySnapshot.docs[0];
+        const bikeData = bikeDoc.data();
+
+        if (bikeData.status !== 'available') {
+            toast({ variant: "destructive", title: "Bike Unavailable", description: `This bike is currently ${bikeData.status.replace('_', ' ')}.` });
+            return;
+        }
+
+        // Use a batch write to ensure atomic update
+        const batch = writeBatch(firestore);
+
+        // 1. Update bike status
+        batch.update(bikeDoc.ref, {
+            status: 'in_use',
+            currentUserId: user.uid,
+            startTime: new Date(),
+            paidDuration: 60, // 1 hour in minutes
+        });
+
+        // 2. Deduct funds from user's wallet
+        batch.update(userDocRef, {
+            balance: userProfile.balance - initialCost,
+        });
+
+        await batch.commit();
+
+        toast({
+            title: "Ride Started!",
+            description: `You have successfully unlocked bike ${data.bikeId}. Enjoy your ride!`,
+        });
+
+        router.push('/ride');
+
+    } catch (error) {
+        console.error("Error starting ride:", error);
+        toast({
+            variant: "destructive",
+            title: "An Error Occurred",
+            description: "Could not start the ride. Please try again.",
+        });
+    } finally {
+        form.formState.isSubmitting = false;
+    }
   };
 
   return (
