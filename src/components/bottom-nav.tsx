@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Map, Wallet, Bell, User, QrCode } from "lucide-react";
+import { Map, Wallet, Bell, User, QrCode, Bike } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const leftNavItems = [
   { href: "/", icon: Map, label: "Map" },
-  { href: "/wallet", icon: Wallet, label: "Wallet" },
+  { href: "/ride", icon: Bike, label: "My Bike" },
 ];
 
 const rightNavItems = [
