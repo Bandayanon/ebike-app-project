@@ -7,9 +7,17 @@ import { collection, collectionGroup, getDocs, query, Timestamp } from 'firebase
 import { onAuthStateChanged, User, signOut } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Bike, Wrench, PlayCircle, DollarSign } from 'lucide-react';
+import { Bike, Wrench, PlayCircle, DollarSign, User as UserIcon } from 'lucide-react';
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { subDays, format, startOfDay } from 'date-fns';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 interface Bike {
   id: string;
@@ -145,19 +153,32 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-100">
-      <header className="bg-white shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center h-16">
-          <h1 className="text-2xl font-bold text-gray-900">Admin Dashboard</h1>
-          <div className="flex items-center gap-4">
-            <span className="text-sm text-gray-600">Welcome, {user.email}</span>
-            <Button onClick={handleLogout} variant="outline" size="sm">Logout</Button>
-          </div>
+    <>
+      <header className="flex h-14 lg:h-[60px] items-center gap-4 border-b bg-gray-100/40 px-6 dark:bg-gray-800/40">
+        <div className="w-full flex-1">
+           <h1 className="text-lg font-semibold md:text-2xl">Dashboard</h1>
         </div>
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+            <Button
+                variant="ghost"
+                size="icon"
+                className="rounded-full border w-8 h-8"
+            >
+                <UserIcon className="h-4 w-4" />
+                <span className="sr-only">Toggle user menu</span>
+            </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+            <DropdownMenuLabel>{user.email}</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={handleLogout}>Logout</DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
       </header>
 
-      <main className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <Card>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <CardTitle className="text-sm font-medium">Active Rides</CardTitle>
@@ -200,7 +221,7 @@ export default function AdminDashboard() {
             </Card>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 mt-8">
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 mt-2">
             <Card className="lg:col-span-2">
                  <CardHeader>
                     <CardTitle>Revenue Overview</CardTitle>
@@ -240,6 +261,6 @@ export default function AdminDashboard() {
         </div>
 
       </main>
-    </div>
+    </>
   );
 }
