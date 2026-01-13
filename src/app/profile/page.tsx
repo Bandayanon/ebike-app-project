@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from 'next/navigation';
 import { signOut } from 'firebase/auth';
 import { doc } from "firebase/firestore";
-import { ChevronRight, History, LogOut, CreditCard, Settings, User as UserIcon } from "lucide-react";
+import { ChevronRight, History, LogOut, Settings, User as UserIcon, Wallet } from "lucide-react";
 
 import { BottomNav } from "@/components/bottom-nav";
 import { MobileShell } from "@/components/mobile-shell";
@@ -60,7 +60,7 @@ export default function ProfilePage() {
 
     const menuItems = [
         { icon: UserIcon, label: "Account Details", href: "/profile/account" },
-        { icon: CreditCard, label: "Payment Options", href: "#" },
+        { icon: Wallet, label: "Wallet & Payments", href: "/wallet" },
         { icon: History, label: "Ride History", href: "#" },
         { icon: Settings, label: "Settings", href: "#" },
     ];
