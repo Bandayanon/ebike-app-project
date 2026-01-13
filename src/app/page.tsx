@@ -20,7 +20,7 @@ const stations = [
 
 
 export default function Home() {
-  const mapImage = PlaceHolderImages.find(p => p.id === 'map-davao-bg');
+  const mapImage = PlaceHolderImages.find(p => p.id === 'map-mindanao-bg');
   const { user, isUserLoading } = useUser();
   const router = useRouter();
 
