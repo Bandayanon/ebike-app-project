@@ -1,0 +1,57 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user in the E-Bike Navigator application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "email": {
+          "type": "string",
+          "description": "User's email address.",
+          "format": "email"
+        },
+        "username": {
+          "type": "string",
+          "description": "User's username."
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "username"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profiles. Only the authenticated user can read/write their own profile. 'userId' must match `request.auth.uid`.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user, matching the Firebase Auth UID."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "Given the simple user registration and login requirements, and the focus on an E-Bike station map application, a straightforward Firestore structure is recommended. The primary consideration is managing user data. Since user roles are not defined and the application is focused on mobile, a user-centric structure is optimal. We'll store user profiles in a dedicated collection. This design prioritizes ease of implementation and security.\n\n**Authorization Independence:** User documents are secured based on `request.auth.uid` matching the document ID, thus ensuring authorization independence.\n\n**QAPs Support:** List operations are inherently secure as only the authenticated user can access their own document (due to path-based ownership)."
+  }
+}

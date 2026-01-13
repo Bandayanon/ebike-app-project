@@ -1,0 +1,103 @@
+/**
+ * Core Philosophy: This ruleset enforces a strict user-ownership model.
+ * Each user is granted exclusive control over their own data, and actions
+ * by one user cannot affect the data of another. The design prioritizes
+ * individual user privacy and data integrity.
+ *
+ * Data Structure: All user-specific data is stored within a top-level `users`
+ * collection. The document ID for each user's profile is their Firebase
+ * Authentication UID, creating a direct and secure link between the user's
+ * identity and their data.
+ *
+ * Key Security Decisions:
+ * - Disallowing User Listing: To protect user privacy, it is not possible to
+ *   list all documents in the `/users` collection. Clients must know the
+ *   exact UID to fetch a specific user profile (and are only allowed to fetch
+ *   their own).
+ * - Self-Service Profile Management: Users can create their own profile
+ *   document after signing up and can update or delete it at any time.
+ * - Ownership is Immutable: The link between a user document and the user's
+ *   auth UID (stored in the 'id' field) cannot be changed after creation.
+ *
+ * Denormalization for Authorization: This ruleset relies on the document ID
+ * (`userId`) itself as the source of truth for ownership, which is the most
+*  performant method. No extra `get()` calls or denormalized fields are
+ *  needed for authorization checks within the user's own data tree.
+ *
+ * Structural Segregation: Not applicable in this simple model, as all data
+ * is considered private to the user.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions for concise and readable rules
+    
+    /**
+     * Checks if the user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Checks if the requesting user's UID matches the provided userId.
+     * This is the primary function for establishing document ownership.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * Checks for ownership on an existing document. Used for updates and deletes
+     * to prevent operations on non-existent data.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    /**
+     * Validates required fields for creating a new user document.
+     * Ensures the internal 'id' field matches the document's path ID (auth UID),
+     * establishing a permanent and reliable link for ownership.
+     * In prototyping mode, other fields like email/username are not validated.
+     */
+    function hasValidNewUserData(userId) {
+      let data = request.resource.data;
+      return data.id == userId;
+    }
+    
+    /**
+     * Enforces immutability of critical, relationship-defining fields on update.
+     * The user's 'id' field cannot be changed once the document is created.
+     */
+    function isNotUpdatingImmutableFields() {
+      return request.resource.data.id == resource.data.id;
+    }
+
+    /**
+     * @description Manages user profile documents. Ensures users can only create,
+     *   read, update, and delete their own profile.
+     * @path /users/{userId}
+     * @allow A logged-in user (auth.uid: 'user123') can (get) their own document
+     *   at `/users/user123`.
+     * @allow A new user (auth.uid: 'newUser456') can (create) their document at
+     *   `/users/newUser456` with a valid `id` field.
+     * @deny A logged-in user (auth.uid: 'user123') is denied from trying to (get)
+     *   another user's document at `/users/userABC`.
+     * @deny Any user is denied from trying to (list) the entire `/users` collection.
+     * @principle Restricts access to a user's own data tree based on their auth UID
+     *   matching the document ID.
+     */
+    match /users/{userId} {
+      // READ: Users can only read their own profile. Listing all users is disabled.
+      allow get: if isOwner(userId);
+      allow list: if false;
+
+      // WRITE: Users can create their own profile, and update/delete it later.
+      allow create: if isOwner(userId) && hasValidNewUserData(userId);
+      allow update: if isExistingOwner(userId) && isNotUpdatingImmutableFields();
+      allow delete: if isExistingOwner(userId);
+    }
+  }
+}
