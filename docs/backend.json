@@ -129,13 +129,7 @@
           "schema": {
             "$ref": "#/backend/entities/User"
           },
-          "description": "Stores user profiles. Only the authenticated user can read/write their own profile. 'userId' must match `request.auth.uid`.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user, matching the Firebase Auth UID."
-            }
-          ]
+          "description": "Stores user profiles. Only the authenticated user can read/write their own profile. 'userId' must match `request.auth.uid`."
         }
       },
       {
@@ -145,17 +139,7 @@
           "schema": {
             "$ref": "#/backend/entities/Ride"
           },
-          "description": "Stores the ride history for a specific user. Only the user can create, read, and delete their own ride history.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user, matching the Firebase Auth UID."
-            },
-            {
-              "name": "rideId",
-              "description": "The unique identifier for the ride."
-            }
-          ]
+          "description": "Stores the ride history for a specific user. Only the user can create, read, and delete their own ride history."
         }
       },
       {
@@ -165,13 +149,7 @@
           "schema": {
             "$ref": "#/backend/entities/Bike"
           },
-          "description": "Stores information about individual E-Bikes. Bike documents are publicly readable but writes are restricted.",
-          "params": [
-            {
-              "name": "bikeId",
-              "description": "The unique document identifier for the bike."
-            }
-          ]
+          "description": "Stores information about individual E-Bikes. Bike documents are publicly readable but writes are restricted."
         }
       }
     ],
