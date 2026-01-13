@@ -31,7 +31,7 @@ export default function WalletPage() {
                     <CardDescription className="text-primary-foreground/80">Available credits for rides</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <p className="text-5xl font-bold">$12.34</p>
+                    <p className="text-5xl font-bold">₱12.34</p>
                 </CardContent>
                 <CardFooter>
                     <Button className="w-full bg-primary-foreground text-primary hover:bg-primary-foreground/90">
