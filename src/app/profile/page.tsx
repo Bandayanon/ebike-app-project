@@ -9,7 +9,7 @@ import { ChevronRight, History, LogOut, Settings, User as UserIcon, Wallet } fro
 
 import { BottomNav } from "@/components/bottom-nav";
 import { MobileShell } from "@/components/mobile-shell";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useAuth, useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
@@ -17,6 +17,7 @@ import { useAuth, useUser, useFirestore, useDoc, useMemoFirebase } from '@/fireb
 interface UserProfile {
     username: string;
     email: string;
+    avatarUrl?: string;
 }
 
 export default function ProfilePage() {
@@ -24,6 +25,8 @@ export default function ProfilePage() {
     const auth = useAuth();
     const firestore = useFirestore();
     const router = useRouter();
+    const [selectedImage, setSelectedImage] = useState<string | null>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     const userDocRef = useMemoFirebase(() => {
         if (!user) return null;
@@ -31,6 +34,22 @@ export default function ProfilePage() {
     }, [firestore, user]);
 
     const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
+
+    const handleAvatarClick = () => {
+        fileInputRef.current?.click();
+    };
+
+    const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                setSelectedImage(reader.result as string);
+                // In a real app, you would upload this to Firebase Storage and save the URL in Firestore.
+            };
+            reader.readAsDataURL(file);
+        }
+    };
 
     const handleLogout = async () => {
         await signOut(auth);
@@ -58,7 +77,15 @@ export default function ProfilePage() {
     <MobileShell>
       <div className="relative h-full w-full flex flex-col bg-muted/30">
         <header className="p-4 pt-12 flex flex-col items-center gap-2 bg-card">
-            <Avatar className="w-24 h-24 border-4 border-primary/50">
+            <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleFileChange}
+                className="hidden"
+                accept="image/*"
+            />
+            <Avatar className="w-24 h-24 border-4 border-primary/50 cursor-pointer" onClick={handleAvatarClick}>
+                <AvatarImage src={selectedImage || userProfile?.avatarUrl} alt={userProfile?.username} />
                 <AvatarFallback className="bg-primary/10">
                     <UserIcon className="w-12 h-12 text-primary" />
                 </AvatarFallback>
