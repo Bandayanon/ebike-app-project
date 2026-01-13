@@ -26,6 +26,14 @@
         "address": {
           "type": "string",
           "description": "User's physical address."
+        },
+        "avatarUrl": {
+          "type": "string",
+          "description": "URL of the user's profile picture."
+        },
+        "balance": {
+          "type": "number",
+          "description": "The user's current wallet balance."
         }
       },
       "required": [

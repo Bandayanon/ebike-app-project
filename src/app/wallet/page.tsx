@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { doc, increment } from 'firebase/firestore';
 import { BottomNav } from "@/components/bottom-nav";
 import { MobileShell } from "@/components/mobile-shell";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,6 +12,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from '@/hooks/use-toast';
+import { useUser, useFirestore, useDoc, useMemoFirebase, setDocumentNonBlocking } from '@/firebase';
+
+interface UserProfile {
+    balance: number;
+}
 
 // A simple placeholder for the PayPal icon
 const PayPalIcon = (props: React.SVGProps<SVGSVGElement>) => (
@@ -21,11 +27,21 @@ const PayPalIcon = (props: React.SVGProps<SVGSVGElement>) => (
 );
 
 export default function WalletPage() {
+    const { user, isUserLoading } = useUser();
+    const firestore = useFirestore();
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [amount, setAmount] = useState('');
     const { toast } = useToast();
+    
+    const userDocRef = useMemoFirebase(() => {
+        if (!user) return null;
+        return doc(firestore, 'users', user.uid);
+    }, [firestore, user]);
+
+    const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
 
     const handleAddFunds = () => {
+        if (!userDocRef) return;
         const numericAmount = parseFloat(amount);
         if (isNaN(numericAmount) || numericAmount <= 0) {
             toast({
@@ -36,8 +52,7 @@ export default function WalletPage() {
             return;
         }
         
-        // TODO: Implement actual fund adding logic
-        console.log(`Adding funds: ₱${numericAmount.toFixed(2)}`);
+        setDocumentNonBlocking(userDocRef, { balance: increment(numericAmount) }, { merge: true });
         
         toast({
             title: 'Funds Added',
@@ -47,6 +62,9 @@ export default function WalletPage() {
         setAmount('');
         setIsDialogOpen(false);
     };
+
+    const isLoading = isUserLoading || isProfileLoading;
+    const balance = userProfile?.balance ?? 0;
 
   return (
     <MobileShell>
@@ -65,7 +83,11 @@ export default function WalletPage() {
                     <CardDescription className="text-primary-foreground/80">Available credits for rides</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <p className="text-5xl font-bold">₱12.34</p>
+                    {isLoading ? (
+                         <p className="text-5xl font-bold">Loading...</p>
+                    ) : (
+                        <p className="text-5xl font-bold">₱{balance.toFixed(2)}</p>
+                    )}
                 </CardContent>
                 <CardFooter>
                     <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>

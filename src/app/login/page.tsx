@@ -118,6 +118,7 @@ export default function LoginPage() {
         id: user.uid,
         email: data.email,
         username: data.username,
+        balance: 0,
       };
 
       setDocumentNonBlocking(userRef, userData, { merge: true });
