@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Map, Wallet, Bell, User, QrCode, Bike } from "lucide-react";
+import { Map, Bell, User, Barcode, Bike } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const leftNavItems = [
@@ -46,8 +46,8 @@ export function BottomNav() {
                     "flex items-center justify-center w-16 h-16 rounded-full bg-accent shadow-lg shadow-accent/40 transition-transform hover:scale-105",
                 )}
                 >
-                <QrCode className="w-8 h-8 text-accent-foreground" />
-                <span className="sr-only">Scan QR</span>
+                <Barcode className="w-8 h-8 text-accent-foreground" />
+                <span className="sr-only">Enter Bike ID</span>
                 </div>
             </Link>
         </div>
