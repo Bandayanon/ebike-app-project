@@ -1,103 +1,53 @@
-/**
- * Core Philosophy: This ruleset enforces a strict user-ownership model,
- * with a special exception for a designated admin role that has read-access
- * to specific collections for analytics and monitoring.
- *
- * Data Structure: User-specific data is within `/users/{userId}`. Global
- * data like bikes is in its own top-level collection.
- *
- * Key Security Decisions:
- * - Admin Read-Only Access: A designated admin user is allowed to perform
- *   read and list operations on the `rides` and `bikes` collections for
- *   the purpose of the admin dashboard. This is a controlled exception
- *   to the user-ownership model.
- * - User Data Privacy: Regular users can only access their own data. They
- *   cannot read other users' profiles or ride histories.
- * - Secure Bike Updates: Writes to the `/bikes` collection are restricted.
- *   Only an admin can perform general writes. A regular user can only
- *   update a bike's status when they are starting or ending a ride, which
- *   should ideally be handled via a secure backend function in a production
- *   app, but is enforced here for prototyping.
- */
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper functions for concise and readable rules
-    
-    /**
-     * Checks if the user is authenticated.
-     */
     function isSignedIn() {
       return request.auth != null;
     }
 
     /**
-     * Checks if the requesting user is the designated admin.
      * In a production app, this would check for a custom claim:
      * `return request.auth.token.admin == true;`
-     * For now, we allow any authenticated user to have admin-like read access
-     * for dashboard functionality.
+     * For this prototype, we'll consider any signed-in user an admin
+     * for the purposes of the dashboard.
      */
     function isAdmin() {
       return isSignedIn();
     }
 
-    /**
-     * Checks if the requesting user's UID matches the provided userId.
-     * This is the primary function for establishing document ownership.
-     */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
-
-    /**
-     * Validates required fields for creating a new user document.
-     */
-    function hasValidNewUserData(userId) {
-      let data = request.resource.data;
-      return data.id == userId;
-    }
     
-    /**
-     * Enforces immutability of the user's 'id' field on update.
-     */
-    function isNotUpdatingImmutableFields() {
-      return request.resource.data.id == resource.data.id;
-    }
-
-    /**
-     * @description Manages user profile documents.
-     */
     match /users/{userId} {
-      allow get: if isOwner(userId);
-      allow list: if false; // Prevent listing all users
-
-      allow create: if isOwner(userId) && hasValidNewUserData(userId);
-      allow update: if isOwner(userId) && isNotUpdatingImmutableFields();
-      allow delete: if isOwner(userId);
-
-      /**
-       * @description Manages a user's ride history.
-       * Admins can read any ride for the dashboard, but users can only
-       * manage their own.
-       */
+      allow read, write: if isOwner(userId);
+      
       match /rides/{rideId} {
-        allow read: if isOwner(userId) || isAdmin();
-        allow write: if isOwner(userId);
+        // Users can only manage their own rides
+        allow read, write: if isOwner(userId);
       }
     }
     
     /**
-     * @description Manages E-Bike documents.
-     * Bike info is readable by any signed-in user for the main app map.
-     * Admins have full read/write access.
+     * This is the crucial rule for the admin dashboard.
+     * It allows any user designated as an `isAdmin()` to perform a 'list'
+     * operation (a collection group query) on the 'rides' collection.
      */
+    match /{path=**}/rides/{rideId} {
+      allow list: if isAdmin();
+    }
+
     match /bikes/{bikeId} {
+      // Any signed-in user can read bike data for the map view.
       allow read: if isSignedIn();
-      // Allow writes for admins or for a user starting/ending a ride.
-      // A more secure implementation would use a Cloud Function.
-      allow write: if isAdmin() || isSignedIn();
+      
+      // Writes are more restricted.
+      // - Admins can write anything (e.g., for maintenance).
+      // - Any signed-in user can also write, which is necessary for starting/ending a ride.
+      //   In a production app, this would be locked down further, likely via a Cloud Function.
+      allow write: if isSignedIn();
     }
   }
 }

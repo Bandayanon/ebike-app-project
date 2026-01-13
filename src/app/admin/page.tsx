@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Bike, Wrench, PlayCircle, DollarSign, User as UserIcon } from 'lucide-react';
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import { subDays, format, startOfDay } from 'date-fns';
+import { subDays, format } from 'date-fns';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,6 +18,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useToast } from '@/hooks/use-toast';
 
 interface Bike {
   id: string;
@@ -48,9 +49,10 @@ export default function AdminDashboard() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [revenueData, setRevenueData] = useState<any>(null);
+  const { toast } = useToast();
 
   const bikesQuery = useMemoFirebase(() => collection(firestore, 'bikes'), [firestore]);
-  const { data: bikes, isLoading: bikesLoading } = useCollection<Bike>(bikesQuery);
+  const { data: bikes, isLoading: bikesLoading, error: bikesError } = useCollection<Bike>(bikesQuery);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
@@ -69,18 +71,17 @@ export default function AdminDashboard() {
     if (!firestore || !user) return;
 
     const fetchRevenueData = async () => {
+      try {
         const allRidesQuery = query(collectionGroup(firestore, 'rides'));
         const ridesSnapshot = await getDocs(allRidesQuery);
         const allRides = ridesSnapshot.docs.map(doc => doc.data() as Ride);
 
-        // --- Active Revenue ---
         const activeRides = bikes?.filter(b => b.status === 'in_use') || [];
         const activeRevenue = activeRides.reduce((acc, bike) => {
             if (!bike.paidDuration) return acc;
             return acc + calculateRideCost(bike.paidDuration);
         }, 0);
 
-        // --- Historical Revenue ---
         const today = new Date();
         const dailyRevenue = Array.from({ length: 7 }, (_, i) => {
             const date = subDays(today, i);
@@ -113,12 +114,20 @@ export default function AdminDashboard() {
             totalHistoricalRevenue,
             dailyRevenue,
         });
+      } catch (error: any) {
+        console.error("Error fetching revenue data:", error);
+        toast({
+          variant: "destructive",
+          title: "Permission Error",
+          description: "Could not fetch ride data. Please check Firestore rules."
+        });
+      }
     };
 
     if (bikes && !bikesLoading) {
         fetchRevenueData();
     }
-  }, [firestore, user, bikes, bikesLoading]);
+  }, [firestore, user, bikes, bikesLoading, toast]);
 
   const handleLogout = async () => {
     await signOut(auth);
