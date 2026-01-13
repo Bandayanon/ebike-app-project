@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { MobileShell } from "@/components/mobile-shell";
 import { useUser } from '@/firebase';
 import { PlaceHolderImages } from "@/lib/placeholder-images";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
 const stations = [
@@ -67,7 +67,7 @@ export default function Home() {
               />
             )}
           </div>
-          <div className="absolute bottom-0 left-0 right-0 h-1/2 bg-gradient-to-t from-background to-transparent pointer-events-none" />
+          <div className="absolute bottom-0 left-0 right-0 h-1/2 bg-gradient-to-t from-background/30 via-background/80 to-background pointer-events-none" />
           <div className="relative flex-grow p-4 overflow-y-auto pb-20 flex flex-col justify-end">
             <h2 className="text-lg font-semibold mb-3 text-card-foreground">Nearby Stations</h2>
             <div className="space-y-3">
