@@ -7,15 +7,11 @@ import { onAuthStateChanged, User, signOut } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 
-// This is a placeholder for a more robust admin check
-const ADMIN_EMAIL = 'admin@ebike.com';
-
 export default function AdminDashboard() {
   const router = useRouter();
   const auth = useAuth();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [isAdmin, setIsAdmin] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -24,18 +20,6 @@ export default function AdminDashboard() {
         router.push('/admin/login');
       } else {
         setUser(currentUser);
-        // Simple check to see if the logged-in user is the admin
-        if (currentUser.email === ADMIN_EMAIL) {
-          setIsAdmin(true);
-        } else {
-          // If not an admin, deny access
-          toast({
-            variant: 'destructive',
-            title: 'Access Denied',
-            description: 'You do not have permission to access the admin panel.',
-          });
-          router.push('/login');
-        }
       }
       setLoading(false);
     });
@@ -48,11 +32,20 @@ export default function AdminDashboard() {
     router.push('/admin/login');
   };
 
-  if (loading || !isAdmin) {
+  if (loading) {
     return (
       <div className="flex h-screen w-full items-center justify-center">
         <p>Loading...</p>
       </div>
+    );
+  }
+
+  if (!user) {
+    // This case is handled by the redirect in useEffect, but as a fallback
+    return (
+         <div className="flex h-screen w-full items-center justify-center">
+            <p>Redirecting to login...</p>
+        </div>
     );
   }
 

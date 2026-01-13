@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 
@@ -20,10 +21,16 @@ const loginSchema = z.object({
   password: z.string().min(1, { message: 'Password is required.' }),
 });
 
-type LoginFormValues = z.infer<typeof loginSchema>;
+const registerSchema = z.object({
+    pin: z.string().refine((pin) => pin === '1337', { message: 'Invalid admin PIN.' }),
+    email: z.string().email({ message: 'Invalid email address.' }),
+    password: z.string().min(6, { message: 'Password must be at least 6 characters.' }),
+  });
 
-const ADMIN_EMAIL = 'admin@ebike.com';
-const ADMIN_PASSWORD = 'admin123';
+type LoginFormValues = z.infer<typeof loginSchema>;
+type RegisterFormValues = z.infer<typeof registerSchema>;
+
+const ADMIN_EMAIL_CHECK = '@ebike.com'; // We can use this to check if user is an admin later
 
 export default function AdminLoginPage() {
   const auth = useAuth();
@@ -33,7 +40,8 @@ export default function AdminLoginPage() {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      if (currentUser && currentUser.email === ADMIN_EMAIL) {
+      if (currentUser) {
+        // A simple way to distinguish admins could be a custom claim or email domain
         router.push('/admin');
       } else {
         setLoading(false);
@@ -44,50 +52,39 @@ export default function AdminLoginPage() {
 
   const loginForm = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD },
+    defaultValues: { email: '', password: '' },
+  });
+
+  const registerForm = useForm<RegisterFormValues>({
+    resolver: zodResolver(registerSchema),
+    defaultValues: { pin: '', email: '', password: '' },
   });
 
   const handleLogin = async (data: LoginFormValues) => {
-    if (data.email !== ADMIN_EMAIL) {
-      toast({
-        variant: 'destructive',
-        title: 'Login Failed',
-        description: 'This is not a valid admin account.',
-      });
-      return;
-    }
-
     try {
       await signInWithEmailAndPassword(auth, data.email, data.password);
       toast({ title: 'Login Successful', description: 'Welcome to the Admin Panel!' });
       router.push('/admin');
     } catch (error: any) {
-      if (error.code === 'auth/user-not-found') {
-          try {
-            toast({ title: 'Admin Account Not Found', description: 'Creating it for you now...' });
-            await createUserWithEmailAndPassword(auth, data.email, data.password);
-            toast({ title: 'Account Created & Logged In', description: 'Welcome to the Admin Panel!' });
-            router.push('/admin');
-          } catch (creationError: any) {
-             toast({
-                variant: 'destructive',
-                title: 'Setup Failed',
-                description: `Could not create the admin account: ${creationError.message}`,
-             });
-          }
-      } else if (error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
         toast({
             variant: 'destructive',
             title: 'Login Failed',
-            description: 'Please check your password and try again.',
+            description: 'Please check your credentials and try again.',
         });
-      } else {
+    }
+  };
+
+  const handleRegister = async (data: RegisterFormValues) => {
+    try {
+        await createUserWithEmailAndPassword(auth, data.email, data.password);
+        toast({ title: 'Registration Successful', description: 'Welcome to the Admin Panel!' });
+        router.push('/admin');
+    } catch (error: any) {
         toast({
             variant: 'destructive',
-            title: 'Login Failed',
+            title: 'Registration Failed',
             description: error.message,
         });
-      }
     }
   };
 
@@ -104,48 +101,82 @@ export default function AdminLoginPage() {
                 </div>
                 <h1 className="text-4xl font-bold mt-4 tracking-tight">E-Bike Admin Panel</h1>
             </div>
-
-            <Card>
-                <CardHeader>
-                    <CardTitle>Administrator Login</CardTitle>
-                    <CardDescription>Enter your credentials to access the dashboard.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <Form {...loginForm}>
-                        <form onSubmit={loginForm.handleSubmit(handleLogin)} className="space-y-4">
-                            <FormField
-                                control={loginForm.control}
-                                name="email"
-                                render={({ field }) => (
+            
+            <Tabs defaultValue="login" className="w-full">
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="login">Login</TabsTrigger>
+                <TabsTrigger value="register">Register</TabsTrigger>
+              </TabsList>
+              <TabsContent value="login">
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Administrator Login</CardTitle>
+                        <CardDescription>Enter your credentials to access the dashboard.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <Form {...loginForm}>
+                            <form onSubmit={loginForm.handleSubmit(handleLogin)} className="space-y-4">
+                                <FormField control={loginForm.control} name="email" render={({ field }) => (
                                     <FormItem>
                                         <FormLabel>Email</FormLabel>
-                                        <FormControl>
-                                            <Input placeholder="admin@example.com" {...field} />
-                                        </FormControl>
+                                        <FormControl><Input placeholder="admin@example.com" {...field} /></FormControl>
                                         <FormMessage />
                                     </FormItem>
-                                )}
-                            />
-                            <FormField
-                                control={loginForm.control}
-                                name="password"
-                                render={({ field }) => (
+                                )}/>
+                                <FormField control={loginForm.control} name="password" render={({ field }) => (
                                     <FormItem>
                                         <FormLabel>Password</FormLabel>
-                                        <FormControl>
-                                            <Input type="password" placeholder="••••••••" {...field} />
-                                        </FormControl>
+                                        <FormControl><Input type="password" placeholder="••••••••" {...field} /></FormControl>
                                         <FormMessage />
                                     </FormItem>
-                                )}
-                            />
-                            <Button type="submit" className="w-full" disabled={loginForm.formState.isSubmitting}>
-                                {loginForm.formState.isSubmitting ? 'Logging in...' : 'Login'}
-                            </Button>
-                        </form>
-                    </Form>
-                </CardContent>
-            </Card>
+                                )}/>
+                                <Button type="submit" className="w-full" disabled={loginForm.formState.isSubmitting}>
+                                    {loginForm.formState.isSubmitting ? 'Logging in...' : 'Login'}
+                                </Button>
+                            </form>
+                        </Form>
+                    </CardContent>
+                </Card>
+              </TabsContent>
+              <TabsContent value="register">
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Register Admin</CardTitle>
+                        <CardDescription>Create a new administrator account with a valid PIN.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <Form {...registerForm}>
+                            <form onSubmit={registerForm.handleSubmit(handleRegister)} className="space-y-4">
+                                <FormField control={registerForm.control} name="pin" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Admin PIN</FormLabel>
+                                        <FormControl><Input type="password" placeholder="Enter PIN" {...field} /></FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}/>
+                                <FormField control={registerForm.control} name="email" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Email</FormLabel>
+                                        <FormControl><Input placeholder="new.admin@example.com" {...field} /></FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}/>
+                                <FormField control={registerForm.control} name="password" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Password</FormLabel>
+                                        <FormControl><Input type="password" placeholder="••••••••" {...field} /></FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}/>
+                                <Button type="submit" className="w-full" disabled={registerForm.formState.isSubmitting}>
+                                    {registerForm.formState.isSubmitting ? 'Registering...' : 'Register'}
+                                </Button>
+                            </form>
+                        </Form>
+                    </CardContent>
+                </Card>
+              </TabsContent>
+            </Tabs>
         </div>
     </div>
   );
