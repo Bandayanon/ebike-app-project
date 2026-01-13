@@ -59,7 +59,7 @@ export default function ProfilePage() {
     };
 
     const menuItems = [
-        { icon: UserIcon, label: "Account Details", href: "#" },
+        { icon: UserIcon, label: "Account Details", href: "/profile/account" },
         { icon: CreditCard, label: "Payment Options", href: "#" },
         { icon: History, label: "Ride History", href: "#" },
         { icon: Settings, label: "Settings", href: "#" },

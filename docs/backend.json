@@ -18,6 +18,14 @@
         "username": {
           "type": "string",
           "description": "User's username."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "User's phone number."
+        },
+        "address": {
+          "type": "string",
+          "description": "User's physical address."
         }
       },
       "required": [
