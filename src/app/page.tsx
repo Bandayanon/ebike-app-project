@@ -16,8 +16,6 @@ import { Badge } from "@/components/ui/badge";
 const stations = [
     { name: "Central Park Station", distance: "0.5 miles", bikes: 8, available: true },
     { name: "Downtown Square", distance: "1.2 miles", bikes: 3, available: true },
-    { name: "City Library", distance: "1.8 miles", bikes: 0, available: false },
-    { name: "Beachfront Dock", distance: "2.5 miles", bikes: 12, available: true },
 ];
 
 
