@@ -1,9 +1,17 @@
 import { BottomNav } from "@/components/bottom-nav";
 import { MobileShell } from "@/components/mobile-shell";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Wallet, PlusCircle } from "lucide-react";
+import { Wallet, PlusCircle, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+
+// A simple placeholder for the PayPal icon
+const PayPalIcon = (props: React.SVGProps<SVGSVGElement>) => (
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+        <path d="M14.5 9.5H8.7c-.8 0-1.5.7-1.5 1.5v3c0 .8.7 1.5 1.5 1.5h2.5c.8 0 1.5-.7 1.5-1.5V13c0-.6.4-1 1-1h1.2c.5 0 .8-.5.6-.9-.3-.8-1-1.6-2.3-1.6z"/>
+        <path d="M10.8 9.5H15c2.2 0 4 1.8 4 4v.5c0 1.9-1.6 3.5-3.5 3.5H9.3c-.6 0-1.1-.4-1.3-.9L5.2 9.5H10.8z"/>
+    </svg>
+)
 
 export default function WalletPage() {
   return (
@@ -38,11 +46,21 @@ export default function WalletPage() {
                 <Card>
                     <CardContent className="p-4">
                         <div className="flex items-center">
-                            <p className="flex-grow">Visa **** 4242</p>
+                            <p className="flex-grow font-medium">Visa **** 4242</p>
                             <Button variant="ghost" size="sm">Manage</Button>
                         </div>
-                        <Separator className="my-2"/>
-                        <Button variant="link" className="p-0 h-auto">Add a new payment method</Button>
+                        <Separator className="my-4"/>
+                        <div className="space-y-3">
+                            <h3 className="text-sm font-medium text-muted-foreground">Add a new payment method</h3>
+                            <Button variant="outline" className="w-full justify-start">
+                                <CreditCard className="mr-3" />
+                                Add Credit/Debit Card
+                            </Button>
+                            <Button variant="outline" className="w-full justify-start">
+                                <PayPalIcon className="mr-3 text-blue-600" />
+                                Connect PayPal
+                            </Button>
+                        </div>
                     </CardContent>
                 </Card>
             </div>
