@@ -3,8 +3,21 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Bike, Bell } from 'lucide-react';
+import { LayoutDashboard, Bike, Bell, PanelLeft, User as UserIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { useAuth } from '@/firebase';
+import { signOut } from 'firebase/auth';
+import { useRouter } from 'next/navigation';
 
 const navItems = [
   { href: '/admin', icon: LayoutDashboard, label: 'Dashboard' },
@@ -33,6 +46,28 @@ export default function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const pathname = usePathname();
+  const auth = useAuth();
+  const router = useRouter();
+
+  const handleLogout = async () => {
+    await signOut(auth);
+    router.push('/admin/login');
+  };
+
+  const getPageTitle = () => {
+    switch (pathname) {
+      case '/admin':
+        return 'Dashboard';
+      case '/admin/bike-log':
+        return 'Bike Log';
+      case '/admin/notifications':
+        return 'Notifications';
+      default:
+        return 'Admin';
+    }
+  };
+
   return (
     <div className="grid min-h-screen w-full lg:grid-cols-[280px_1fr]">
       <div className="hidden border-r bg-gray-100/40 lg:block dark:bg-gray-800/40">
@@ -51,6 +86,54 @@ export default function AdminLayout({
         </div>
       </div>
       <div className="flex flex-col">
+          <header className="flex h-14 items-center gap-4 border-b bg-muted/40 px-6 lg:h-[60px]">
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button
+                variant="outline"
+                size="icon"
+                className="shrink-0 lg:hidden"
+              >
+                <PanelLeft className="h-5 w-5" />
+                <span className="sr-only">Toggle navigation menu</span>
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="flex flex-col">
+              <nav className="grid gap-2 text-lg font-medium">
+                <Link
+                  href="/admin"
+                  className="flex items-center gap-2 text-lg font-semibold mb-4"
+                >
+                  <Bike className="h-6 w-6 text-primary" />
+                  <span className="">E-Bike Admin</span>
+                </Link>
+                 {navItems.map(item => <NavItem key={item.href} {...item} />)}
+              </nav>
+            </SheetContent>
+          </Sheet>
+
+          <div className="w-full flex-1">
+            <h1 className="text-lg font-semibold md:text-2xl">{getPageTitle()}</h1>
+          </div>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="rounded-full border w-8 h-8"
+              >
+                <UserIcon className="h-4 w-4" />
+                <span className="sr-only">Toggle user menu</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuLabel>My Account</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={handleLogout}>Logout</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </header>
         {children}
       </div>
     </div>

@@ -129,11 +129,6 @@ export default function AdminDashboard() {
     }
   }, [firestore, user, bikes, bikesLoading, toast]);
 
-  const handleLogout = async () => {
-    await signOut(auth);
-    router.push('/admin/login');
-  };
-
   const bikeStats = {
     active: bikes?.filter(b => b.status === 'in_use').length || 0,
     available: bikes?.filter(b => b.status === 'available').length || 0,
@@ -163,29 +158,6 @@ export default function AdminDashboard() {
 
   return (
     <>
-      <header className="flex h-14 lg:h-[60px] items-center gap-4 border-b bg-gray-100/40 px-6 dark:bg-gray-800/40">
-        <div className="w-full flex-1">
-           <h1 className="text-lg font-semibold md:text-2xl">Dashboard</h1>
-        </div>
-        <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-            <Button
-                variant="ghost"
-                size="icon"
-                className="rounded-full border w-8 h-8"
-            >
-                <UserIcon className="h-4 w-4" />
-                <span className="sr-only">Toggle user menu</span>
-            </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-            <DropdownMenuLabel>{user.email}</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={handleLogout}>Logout</DropdownMenuItem>
-            </DropdownMenuContent>
-        </DropdownMenu>
-      </header>
-
       <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-6">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <Card>
