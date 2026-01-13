@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/firebase';
 import { onAuthStateChanged, User, signOut } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
 
 // This is a placeholder for a more robust admin check
 const ADMIN_EMAIL = 'admin@ebike.com';
@@ -15,6 +16,7 @@ export default function AdminDashboard() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
+  const { toast } = useToast();
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
@@ -39,7 +41,7 @@ export default function AdminDashboard() {
     });
 
     return () => unsubscribe();
-  }, [auth, router]);
+  }, [auth, router, toast]);
 
   const handleLogout = async () => {
     await signOut(auth);

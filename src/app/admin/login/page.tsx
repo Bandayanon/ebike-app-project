@@ -61,20 +61,23 @@ export default function AdminLoginPage() {
       toast({ title: 'Login Successful', description: 'Welcome to the Admin Panel!' });
       router.push('/admin');
     } catch (error: any) {
-      // Handle cases like wrong password, user not found, etc.
-       const userExists = error.code !== 'auth/user-not-found';
-      
-      if (!userExists) {
+      if (error.code === 'auth/user-not-found') {
            toast({
             variant: 'destructive',
             title: 'Admin Account Not Found',
             description: 'The admin account needs to be created in Firebase Authentication.',
            });
-      } else {
+      } else if (error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
         toast({
             variant: 'destructive',
             title: 'Login Failed',
             description: 'Please check your password and try again.',
+        });
+      } else {
+        toast({
+            variant: 'destructive',
+            title: 'Login Failed',
+            description: error.message,
         });
       }
     }
