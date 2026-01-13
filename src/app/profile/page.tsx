@@ -9,11 +9,10 @@ import { ChevronRight, History, LogOut, Settings, User as UserIcon, Wallet } fro
 
 import { BottomNav } from "@/components/bottom-nav";
 import { MobileShell } from "@/components/mobile-shell";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useAuth, useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
-import { PlaceHolderImages } from "@/lib/placeholder-images";
 
 interface UserProfile {
     username: string;
@@ -21,13 +20,10 @@ interface UserProfile {
 }
 
 export default function ProfilePage() {
-    const avatarImage = PlaceHolderImages.find(p => p.id === 'user-avatar');
     const { user, isUserLoading } = useUser();
     const auth = useAuth();
     const firestore = useFirestore();
     const router = useRouter();
-    const fileInputRef = useRef<HTMLInputElement>(null);
-    const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
 
     const userDocRef = useMemoFirebase(() => {
         if (!user) return null;
@@ -39,23 +35,6 @@ export default function ProfilePage() {
     const handleLogout = async () => {
         await signOut(auth);
         router.push('/login');
-    };
-    
-    const handleAvatarClick = () => {
-        fileInputRef.current?.click();
-    };
-
-    const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0];
-        if (file) {
-            const reader = new FileReader();
-            reader.onloadend = () => {
-                setAvatarPreview(reader.result as string);
-                // TODO: Here you would typically upload the file to a service like Firebase Storage
-                // and then update the user's photoURL in their profile.
-            };
-            reader.readAsDataURL(file);
-        }
     };
 
     const menuItems = [
@@ -79,16 +58,10 @@ export default function ProfilePage() {
     <MobileShell>
       <div className="relative h-full w-full flex flex-col bg-muted/30">
         <header className="p-4 pt-12 flex flex-col items-center gap-2 bg-card">
-            <input 
-                type="file" 
-                ref={fileInputRef}
-                onChange={handleFileChange}
-                className="hidden"
-                accept="image/*"
-            />
-            <Avatar className="w-24 h-24 border-4 border-primary/50 cursor-pointer" onClick={handleAvatarClick}>
-                {avatarImage && <AvatarImage src={avatarPreview || user?.photoURL || avatarImage.imageUrl} data-ai-hint={avatarImage.imageHint} />}
-                <AvatarFallback>{userProfile?.username?.charAt(0).toUpperCase() || 'U'}</AvatarFallback>
+            <Avatar className="w-24 h-24 border-4 border-primary/50">
+                <AvatarFallback className="bg-primary/10">
+                    <UserIcon className="w-12 h-12 text-primary" />
+                </AvatarFallback>
             </Avatar>
             <h1 className="text-2xl font-bold text-foreground">{userProfile?.username || 'User Name'}</h1>
             <p className="text-muted-foreground">{user?.email}</p>
