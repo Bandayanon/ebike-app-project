@@ -13,6 +13,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useAuth, useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { useToast } from '@/hooks/use-toast';
 
 interface UserProfile {
     username: string;
@@ -25,8 +27,9 @@ export default function ProfilePage() {
     const auth = useAuth();
     const firestore = useFirestore();
     const router = useRouter();
-    const [selectedImage, setSelectedImage] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const { toast } = useToast();
+
 
     const userDocRef = useMemoFirebase(() => {
         if (!user) return null;
@@ -41,11 +44,16 @@ export default function ProfilePage() {
 
     const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
-        if (file) {
+        if (file && userDocRef) {
             const reader = new FileReader();
             reader.onloadend = () => {
-                setSelectedImage(reader.result as string);
-                // In a real app, you would upload this to Firebase Storage and save the URL in Firestore.
+                const newAvatarUrl = reader.result as string;
+                // Update Firestore with the new avatar URL
+                setDocumentNonBlocking(userDocRef, { avatarUrl: newAvatarUrl }, { merge: true });
+                toast({
+                    title: "Avatar Updated",
+                    description: "Your new profile picture has been saved."
+                });
             };
             reader.readAsDataURL(file);
         }
@@ -85,7 +93,7 @@ export default function ProfilePage() {
                 accept="image/*"
             />
             <Avatar className="w-24 h-24 border-4 border-primary/50 cursor-pointer" onClick={handleAvatarClick}>
-                <AvatarImage src={selectedImage || userProfile?.avatarUrl} alt={userProfile?.username} />
+                <AvatarImage src={userProfile?.avatarUrl} alt={userProfile?.username} />
                 <AvatarFallback className="bg-primary/10">
                     <UserIcon className="w-12 h-12 text-primary" />
                 </AvatarFallback>
