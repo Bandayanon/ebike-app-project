@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -13,8 +14,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Separator } from '@/components/ui/separator';
-import { Trash2 } from 'lucide-react';
+import { Trash2, Sparkles } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
+import { generateAnnouncement, type AnnouncementIdea } from '@/ai/flows/announcement-flow';
 
 interface Announcement {
   id: string;
@@ -33,6 +35,8 @@ type AnnouncementFormValues = z.infer<typeof announcementSchema>;
 export default function AnnouncementsPage() {
   const firestore = useFirestore();
   const { toast } = useToast();
+  const [aiTopic, setAiTopic] = useState('');
+  const [isGenerating, setIsGenerating] = useState(false);
 
   const announcementsQuery = useMemoFirebase(() => query(collection(firestore, 'announcements'), orderBy('createdAt', 'desc')), [firestore]);
   const { data: announcements, isLoading } = useCollection<Announcement>(announcementsQuery);
@@ -41,6 +45,25 @@ export default function AnnouncementsPage() {
     resolver: zodResolver(announcementSchema),
     defaultValues: { title: '', description: '' },
   });
+
+  const handleGenerate = async () => {
+    if (!aiTopic) {
+      toast({ variant: 'destructive', title: 'Please enter a topic.' });
+      return;
+    }
+    setIsGenerating(true);
+    try {
+      const draft = await generateAnnouncement({ topic: aiTopic });
+      form.setValue('title', draft.title);
+      form.setValue('description', draft.description);
+      toast({ title: 'Draft Generated!', description: 'The AI has created a draft for you.' });
+    } catch (e: any) {
+      console.error(e);
+      toast({ variant: 'destructive', title: 'AI Generation Failed', description: 'Could not generate announcement. Please check your API key and try again.' });
+    } finally {
+      setIsGenerating(false);
+    }
+  };
 
   const onSubmit = async (data: AnnouncementFormValues) => {
     try {
@@ -55,6 +78,7 @@ export default function AnnouncementsPage() {
         description: `Announcement "${data.title}" has been published.`,
       });
       form.reset();
+      setAiTopic('');
     } catch (error: any) {
       toast({
         variant: 'destructive',
@@ -83,14 +107,31 @@ export default function AnnouncementsPage() {
             <CardTitle>Create Announcement</CardTitle>
             <CardDescription>Send a message to all users.</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-6">
+            <Card>
+                <CardHeader className="p-4">
+                    <CardTitle className="text-base flex items-center gap-2"><Sparkles className="text-primary"/> AI Assistant</CardTitle>
+                </CardHeader>
+                <CardContent className="p-4 pt-0">
+                    <div className="flex gap-2 items-end">
+                        <div className="flex-grow space-y-2">
+                            <Label htmlFor="ai-topic">Announcement Topic</Label>
+                            <Input id="ai-topic" placeholder="e.g. holiday promo, new stations" value={aiTopic} onChange={(e) => setAiTopic(e.target.value)} />
+                        </div>
+                        <Button onClick={handleGenerate} disabled={isGenerating}>
+                            {isGenerating ? 'Generating...' : 'Generate'}
+                        </Button>
+                    </div>
+                </CardContent>
+            </Card>
+
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                 <FormField control={form.control} name="title" render={({ field }) => (
                   <FormItem><FormLabel>Title</FormLabel><FormControl><Input placeholder="e.g., System Maintenance" {...field} /></FormControl><FormMessage /></FormItem>
                 )} />
                 <FormField control={form.control} name="description" render={({ field }) => (
-                  <FormItem><FormLabel>Description</FormLabel><FormControl><Textarea placeholder="e.g., We will be undergoing scheduled maintenance..." {...field} /></FormControl><FormMessage /></FormItem>
+                  <FormItem><FormLabel>Description</FormLabel><FormControl><Textarea placeholder="e.g., We will be undergoing scheduled maintenance..." {...field} rows={5} /></FormControl><FormMessage /></FormItem>
                 )} />
                 <Button type="submit" disabled={form.formState.isSubmitting}>
                   {form.formState.isSubmitting ? 'Publishing...' : 'Publish Announcement'}
