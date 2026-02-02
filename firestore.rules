@@ -1,6 +1,6 @@
 /**
  * @fileoverview Firestore Security Rules for the E-Bike Navigator Application
- * @version 2.2
+ * @version 2.3
  *
  * @description
  * This ruleset provides comprehensive security for the entire E-Bike Navigator application,
@@ -52,6 +52,20 @@ service cloud.firestore {
 
 
     // ------------------------------------------------------------------------
+    // Collection Group Rules
+    // ------------------------------------------------------------------------
+
+    /**
+     * Grants administrators read-only access to the 'rides' collection group.
+     * This is essential for dashboard analytics that need to aggregate data
+     * across all users.
+     */
+    match /{path=**}/rides/{rideId} {
+      allow read: if isAdmin();
+    }
+
+
+    // ------------------------------------------------------------------------
     // Collection Rules
     // ------------------------------------------------------------------------
 
@@ -67,7 +81,7 @@ service cloud.firestore {
     }
 
     /**
-     * Secures the main user data collection.
+     * Secures the main user data collection and its subcollections.
      */
     match /users/{userId} {
       // Users can create, read, and update their own profile document.
@@ -76,19 +90,18 @@ service cloud.firestore {
       allow get: if isOwner(userId) || isAdmin();
       allow update: if isOwner(userId);
       allow list, delete: if false;
-    }
 
-    /**
-     * Secures the ride history subcollection for each user.
-     * This rule structure also enables collection group queries by admins.
-     */
-    match /users/{userId}/rides/{rideId} {
-      // Users can create their own ride history entries.
-      allow create: if isOwner(userId);
-      // Users can read their own ride history. Admins can read all rides for analytics.
-      allow read: if isOwner(userId) || isAdmin();
-      // Ride history is immutable.
-      allow update, delete: if false;
+      /**
+       * Secures the ride history subcollection for each user.
+       */
+      match /rides/{rideId} {
+        // Users can create their own ride history entries.
+        allow create: if isOwner(userId);
+        // Users can read their own ride history. Admin access is handled by the collection group rule.
+        allow read: if isOwner(userId);
+        // Ride history is immutable.
+        allow update, delete: if false;
+      }
     }
 
     /**
