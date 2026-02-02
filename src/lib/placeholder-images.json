@@ -2,9 +2,9 @@
   "placeholderImages": [
     {
       "id": "map-mindanao-bg",
-      "description": "A flat street view map background",
-      "imageUrl": "https://images.unsplash.com/photo-1528747045269-390a33c2f62f?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
-      "imageHint": "street map"
+      "description": "A colorful illustration of a city map",
+      "imageUrl": "https://images.unsplash.com/photo-1599946347371-e77b561b3b3a?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+      "imageHint": "city map"
     },
     {
       "id": "map-stations-bg",
