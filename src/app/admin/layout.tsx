@@ -1,8 +1,7 @@
 'use client';
 
-import type { Metadata } from 'next';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { LayoutDashboard, Bike, Bell, PanelLeft, User as UserIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
@@ -17,7 +16,6 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useAuth } from '@/firebase';
 import { signOut } from 'firebase/auth';
-import { useRouter } from 'next/navigation';
 
 const navItems = [
   { href: '/admin', icon: LayoutDashboard, label: 'Dashboard' },
@@ -49,6 +47,10 @@ export default function AdminLayout({
   const pathname = usePathname();
   const auth = useAuth();
   const router = useRouter();
+  
+  if (pathname === '/admin/login') {
+    return <>{children}</>;
+  }
 
   const handleLogout = async () => {
     if (auth) {
