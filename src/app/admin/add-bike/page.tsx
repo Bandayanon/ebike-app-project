@@ -3,7 +3,7 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { collection, addDoc } from 'firebase/firestore';
+import { collection, query, where, getDocs } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
@@ -32,6 +32,17 @@ export default function AddBikePage() {
   const onSubmit = async (data: AddBikeFormValues) => {
     try {
       const bikesCollection = collection(firestore, 'bikes');
+      const q = query(bikesCollection, where("bikeCode", "==", data.bikeCode));
+      const querySnapshot = await getDocs(q);
+
+      if (!querySnapshot.empty) {
+        toast({
+          variant: "destructive",
+          title: "Duplicate Bike Code",
+          description: `A bike with the code "${data.bikeCode}" already exists.`,
+        });
+        return;
+      }
       
       addDocumentNonBlocking(bikesCollection, {
         bikeCode: data.bikeCode,

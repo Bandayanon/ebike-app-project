@@ -3,7 +3,7 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { collection, doc } from 'firebase/firestore';
+import { collection, doc, query, where, getDocs } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
@@ -44,6 +44,18 @@ export default function BikeLocationsPage() {
   const onSubmit = async (data: AddLocationFormValues) => {
     try {
       const stationsCollection = collection(firestore, 'stations');
+      const q = query(stationsCollection, where("name", "==", data.name));
+      const querySnapshot = await getDocs(q);
+
+      if (!querySnapshot.empty) {
+        toast({
+          variant: "destructive",
+          title: "Duplicate Station Name",
+          description: `A station with the name "${data.name}" already exists.`,
+        });
+        return;
+      }
+      
       addDocumentNonBlocking(stationsCollection, data);
 
       toast({
