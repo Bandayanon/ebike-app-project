@@ -9,7 +9,6 @@ import { BottomNav } from "@/components/bottom-nav";
 import { Input } from "@/components/ui/input";
 import { MobileShell } from "@/components/mobile-shell";
 import { useUser } from '@/firebase';
-import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
@@ -21,7 +20,6 @@ const stations = [
 
 
 export default function Home() {
-  const mapImage = PlaceHolderImages.find(p => p.id === 'map-mindanao-bg');
   const { user, isUserLoading } = useUser();
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
@@ -62,22 +60,8 @@ export default function Home() {
           </div>
         </header>
 
-        <main className="flex-grow flex flex-col overflow-hidden relative">
-          <div className="absolute inset-0 w-full h-full">
-            {mapImage && (
-              <Image
-                src={mapImage.imageUrl}
-                alt={mapImage.description}
-                fill
-                className="object-cover"
-                priority
-                data-ai-hint={mapImage.imageHint}
-              />
-            )}
-          </div>
-          <div className="absolute bottom-0 left-0 right-0 h-1/2 bg-gradient-to-t from-background/30 via-background/80 to-background pointer-events-none" />
-          <div className="relative flex-grow p-4 overflow-y-auto pb-20 flex flex-col justify-end">
-            <h2 className="text-lg font-semibold mb-3 text-card-foreground">Nearby Stations</h2>
+        <main className="flex-grow p-4 overflow-y-auto pb-20">
+            <h2 className="text-lg font-semibold mb-3 text-foreground">Nearby Stations</h2>
             <div className="space-y-3">
                 {filteredStations.length > 0 ? (
                   filteredStations.map((station) => (
@@ -100,7 +84,6 @@ export default function Home() {
                   </Card>
                 )}
             </div>
-          </div>
         </main>
         
         <BottomNav />
