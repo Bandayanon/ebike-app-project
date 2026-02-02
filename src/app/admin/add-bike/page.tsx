@@ -14,7 +14,8 @@ import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 const addBikeSchema = z.object({
   bikeCode: z.string()
-    .min(6, { message: 'Bike code must be at least 6 characters.' })
+    .min(8, { message: 'Bike ID must be 8 characters.' })
+    .max(8, { message: 'Bike ID must be 8 characters.' })
     .regex(/^[A-Z0-9]+$/, { message: 'Bike ID must be uppercase letters and numbers.' }),
 });
 
