@@ -1,6 +1,5 @@
 "use client";
 
-import { useState, useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -9,7 +8,7 @@ import { collection, query, where, getDocs, writeBatch, doc } from 'firebase/fir
 
 import { BottomNav } from "@/components/bottom-nav";
 import { MobileShell } from "@/components/mobile-shell";
-import { Barcode, ChevronRight, CameraOff } from "lucide-react";
+import { Barcode, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -35,8 +34,6 @@ export default function ScanPage() {
   const { toast } = useToast();
   const firestore = useFirestore();
   const { user } = useUser();
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const [hasCameraPermission, setHasCameraPermission] = useState(true);
 
   const userDocRef = useMemoFirebase(() => {
     if (!user) return null;
@@ -51,42 +48,6 @@ export default function ScanPage() {
       bikeId: "",
     },
   });
-
-  useEffect(() => {
-    const getCameraPermission = async () => {
-       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        console.log("getUserMedia is not supported");
-        setHasCameraPermission(false);
-        return;
-      }
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-        setHasCameraPermission(true);
-
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-        }
-      } catch (error) {
-        console.error('Error accessing camera:', error);
-        setHasCameraPermission(false);
-        toast({
-          variant: 'destructive',
-          title: 'Camera Access Denied',
-          description: 'Please enable camera permissions in your browser settings to use the scanner.',
-        });
-      }
-    };
-
-    getCameraPermission();
-
-    // Clean up the camera stream when the component unmounts
-    return () => {
-        if (videoRef.current && videoRef.current.srcObject) {
-            const stream = videoRef.current.srcObject as MediaStream;
-            stream.getTracks().forEach(track => track.stop());
-        }
-    };
-  }, [toast]);
 
   const onSubmit = async (data: UnlockFormValues) => {
     if (!user || !userProfile || !userDocRef) {
@@ -175,30 +136,15 @@ export default function ScanPage() {
     <MobileShell>
       <div className="relative h-full w-full flex flex-col">
         <header className="p-4 pt-8 border-b">
-            <h1 className="text-2xl font-bold text-center text-foreground">Scan QR Code</h1>
+            <h1 className="text-2xl font-bold text-center text-foreground">Unlock Bike</h1>
         </header>
 
-        <main className="flex-grow flex flex-col items-center justify-center p-4 space-y-4">
-             <div className="w-full max-w-sm aspect-square bg-card rounded-xl overflow-hidden relative flex items-center justify-center border">
-                <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
-                {!hasCameraPermission && (
-                    <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center text-center p-4">
-                        <CameraOff className="w-12 h-12 text-muted-foreground mb-4" />
-                        <h3 className="font-semibold text-lg">Camera Unavailable</h3>
-                        <p className="text-muted-foreground text-sm">
-                            Enable camera access in your browser settings to use the scanner.
-                        </p>
-                    </div>
-                )}
-                 <div className="absolute inset-0 border-[30px] border-black/20 rounded-xl"></div>
-                 <div className="absolute w-2/3 h-1 bg-red-500 rounded-full animate-pulse"></div>
-            </div>
-
+        <main className="flex-grow flex flex-col items-center justify-center p-4">
             <Card className="w-full max-w-sm">
                 <CardHeader>
                     <CardTitle className="flex items-center gap-3">
                         <Barcode className="w-6 h-6 text-primary" />
-                        <span>Or Enter Bike ID</span>
+                        <span>Enter Bike ID</span>
                     </CardTitle>
                     <CardDescription>
                         If scanning isn't working, type the ID manually.
