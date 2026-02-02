@@ -1,6 +1,6 @@
 /**
  * @fileoverview Firestore Security Rules for the E-Bike Navigator Application
- * @version 2.0
+ * @version 2.1
  *
  * @description
  * This ruleset provides comprehensive security for the entire E-Bike Navigator application,
@@ -96,10 +96,33 @@ service cloud.firestore {
     match /bikes/{bikeId} {
       // Any signed-in user can read bike data (for the map and ride status).
       allow read: if isSignedIn();
-      // Any signed-in user can update a bike document (to start/end a ride).
-      // Admins can also update bikes (e.g., to set maintenance status).
-      // The application logic is responsible for the integrity of these writes.
-      allow write: if isSignedIn();
+      // Admins can create bikes. Users can update them (start/end rides).
+      allow create: if isAdmin();
+      allow update: if isSignedIn();
+      // Only admins can delete bikes.
+      allow delete: if isAdmin();
+    }
+    
+    /**
+     * Secures the shared collection of all e-bike stations.
+     */
+    match /stations/{stationId} {
+      // Any signed-in user can read station data (for the map).
+      allow read: if isSignedIn();
+      // Only admins can create, update, or delete stations.
+      allow write: if isAdmin();
+    }
+
+    /**
+     * Secures announcements.
+     */
+    match /announcements/{announcementId} {
+      // Any signed-in user can read announcements.
+      allow read: if isSignedIn();
+      // Only admins can create or delete announcements.
+      allow create, delete: if isAdmin();
+      // Announcements are immutable.
+      allow update: if false;
     }
   }
 }

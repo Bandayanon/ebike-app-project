@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { LayoutDashboard, Bike, Bell, PanelLeft, User as UserIcon } from 'lucide-react';
+import { LayoutDashboard, Bike, Bell, PanelLeft, User as UserIcon, PlusCircle, MapPin, Megaphone } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
@@ -20,6 +20,9 @@ import { signOut } from 'firebase/auth';
 const navItems = [
   { href: '/admin', icon: LayoutDashboard, label: 'Dashboard' },
   { href: '/admin/bike-log', icon: Bike, label: 'Bike Log' },
+  { href: '/admin/add-bike', icon: PlusCircle, label: 'Add Bike' },
+  { href: '/admin/bike-locations', icon: MapPin, label: 'Bike Locations' },
+  { href: '/admin/announcements', icon: Megaphone, label: 'Announcements' },
   { href: '/admin/notifications', icon: Bell, label: 'Notifications' },
 ];
 

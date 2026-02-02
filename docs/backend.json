@@ -49,6 +49,28 @@
         "durationInSeconds": { "type": "number", "description": "Total duration of the ride in seconds." }
       },
       "required": ["bikeCode", "startTime", "endTime", "durationInSeconds"]
+    },
+    "Station": {
+      "title": "Bike Station",
+      "type": "object",
+      "description": "Represents a location where E-Bikes can be picked up or dropped off.",
+      "properties": {
+        "name": { "type": "string", "description": "The name of the station." },
+        "distance": { "type": "string", "description": "The distance to the station from the user's current location (e.g., '2.5 km')." },
+        "bikes": { "type": "number", "description": "The number of available bikes at the station." }
+      },
+      "required": ["name", "distance", "bikes"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "type": "object",
+      "description": "Represents a notification or message sent by an admin to all users.",
+      "properties": {
+        "title": { "type": "string", "description": "The title of the announcement." },
+        "description": { "type": "string", "description": "The main content of the announcement." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp when the announcement was created." }
+      },
+      "required": ["title", "description", "createdAt"]
     }
   },
   "auth": {
@@ -73,6 +95,14 @@
     "/bikes/{bikeId}": {
       "schema": { "$ref": "#/entities/Bike" },
       "description": "Tracks the status and location of every bike in the fleet."
+    },
+    "/stations/{stationId}": {
+      "schema": { "$ref": "#/entities/Station" },
+      "description": "Stores information about bike stations."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Stores admin-created announcements for all users."
     }
   }
 }
