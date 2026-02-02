@@ -1,116 +1,29 @@
 {
   "entities": {
-    "User": {
+    "AdminAccount": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "User",
+      "title": "AdminAccount",
       "type": "object",
-      "description": "Represents a user in the E-Bike Navigator application.",
+      "description": "Represents an administrator account for managing the E-Bike Navigator system.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the User entity."
-        },
-        "email": {
-          "type": "string",
-          "description": "User's email address.",
-          "format": "email"
+          "description": "Unique identifier for the admin account."
         },
         "username": {
           "type": "string",
-          "description": "User's username."
+          "description": "Username for the admin account."
         },
-        "phoneNumber": {
+        "email": {
           "type": "string",
-          "description": "User's phone number."
-        },
-        "address": {
-          "type": "string",
-          "description": "User's physical address."
-        },
-        "avatarUrl": {
-          "type": "string",
-          "description": "URL of the user's profile picture."
-        },
-        "balance": {
-          "type": "number",
-          "description": "The user's current wallet balance."
+          "description": "Email address for the admin account.",
+          "format": "email"
         }
       },
       "required": [
         "id",
-        "email",
-        "username"
-      ]
-    },
-    "Bike": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Bike",
-      "type": "object",
-      "description": "Represents an E-Bike in the application.",
-      "properties": {
-        "bikeCode": {
-          "type": "string",
-          "description": "The 8-character unique physical ID on the bike.",
-          "pattern": "^[A-Z0-9]{8}$"
-        },
-        "status": {
-          "type": "string",
-          "description": "The current status of the bike.",
-          "enum": [
-            "available",
-            "in_use",
-            "maintenance"
-          ]
-        },
-        "currentUserId": {
-          "type": "string",
-          "description": "The UID of the user currently riding the bike, if any."
-        },
-        "startTime": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Timestamp when the current ride started."
-        },
-        "paidDuration": {
-          "type": "number",
-          "description": "The duration in minutes the user has paid for."
-        }
-      },
-      "required": [
-        "bikeCode",
-        "status"
-      ]
-    },
-    "Ride": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Ride",
-      "type": "object",
-      "description": "Represents a completed ride session for a user.",
-      "properties": {
-        "bikeCode": {
-          "type": "string",
-          "description": "The code of the bike used for the ride."
-        },
-        "startTime": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Timestamp when the ride started."
-        },
-        "endTime": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Timestamp when the ride ended."
-        },
-        "durationInSeconds": {
-          "type": "number",
-          "description": "Total duration of the ride in seconds."
-        }
-      },
-      "required": [
-        "bikeCode",
-        "startTime",
-        "endTime",
-        "durationInSeconds"
+        "username",
+        "email"
       ]
     }
   },
@@ -123,36 +36,22 @@
   "firestore": {
     "structure": [
       {
-        "path": "/users/{userId}",
+        "path": "/admin_accounts/{adminAccountId}",
         "definition": {
-          "entityName": "User",
+          "entityName": "AdminAccount",
           "schema": {
-            "$ref": "#/backend/entities/User"
+            "$ref": "#/backend/entities/AdminAccount"
           },
-          "description": "Stores user profiles. Only the authenticated user can read/write their own profile. 'userId' must match `request.auth.uid`."
-        }
-      },
-      {
-        "path": "/users/{userId}/rides/{rideId}",
-        "definition": {
-          "entityName": "Ride",
-          "schema": {
-            "$ref": "#/backend/entities/Ride"
-          },
-          "description": "Stores the ride history for a specific user. Only the user can create, read, and delete their own ride history."
-        }
-      },
-      {
-        "path": "/bikes/{bikeId}",
-        "definition": {
-          "entityName": "Bike",
-          "schema": {
-            "$ref": "#/backend/entities/Bike"
-          },
-          "description": "Stores information about individual E-Bikes. Bike documents are publicly readable but writes are restricted."
+          "description": "Collection for storing administrator accounts for the E-Bike Navigator admin panel. Accounts are created and managed directly by developers.",
+          "params": [
+            {
+              "name": "adminAccountId",
+              "description": "The unique identifier for the admin account; same as the 'id' property within the document."
+            }
+          ]
         }
       }
     ],
-    "reasoning": "Given the simple user registration and login requirements, and the focus on an E-Bike station map application, a straightforward Firestore structure is recommended. The primary consideration is managing user data. Since user roles are not defined and the application is focused on mobile, a user-centric structure is optimal. We'll store user profiles in a dedicated collection. This design prioritizes ease of implementation and security.\n\n**Authorization Independence:** User documents are secured based on `request.auth.uid` matching the document ID, thus ensuring authorization independence.\n\n**QAPs Support:** List operations are inherently secure as only the authenticated user can access their own document (due to path-based ownership)."
+    "reasoning": "This design prioritizes security and scalability for the E-Bike Navigator application, particularly focusing on the admin panel. Because the Admin panel is exclusive to a private local host website, and only login is required, a simple collection is created to allow logins via email and username. Due to the explicit requirement that registration can only be done via developers, the admin accounts will be created directly using the Firebase Admin SDK which bypasses rules (since rules cannot create new documents). All operations on these documents will be performed by authenticated administrators; standard Firebase Authentication (email/password) will be used for administrator sign-in.\n\nThe structure includes one collection:\n\n1.  `/admin_accounts`: This collection holds administrator account information. The `id` field serves as the document ID. The collection's simplicity reflects its limited functionality (login only, admin-managed accounts)."
   }
 }
