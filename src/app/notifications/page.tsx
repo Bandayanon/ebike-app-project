@@ -2,14 +2,11 @@
 
 import { BottomNav } from "@/components/bottom-nav";
 import { MobileShell } from "@/components/mobile-shell";
-import { Bell, X } from "lucide-react";
+import { Bell } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Button } from '@/components/ui/button';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy, Timestamp, doc } from 'firebase/firestore';
+import { collection, query, orderBy, Timestamp } from 'firebase/firestore';
 import { formatDistanceToNow } from 'date-fns';
-import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { useToast } from '@/hooks/use-toast';
 
 interface Announcement {
     id: string;
@@ -20,7 +17,6 @@ interface Announcement {
 
 export default function NotificationsPage() {
     const firestore = useFirestore();
-    const { toast } = useToast();
 
     const announcementsQuery = useMemoFirebase(() => 
         query(collection(firestore, 'announcements'), orderBy('createdAt', 'desc')),
@@ -28,15 +24,6 @@ export default function NotificationsPage() {
     );
 
     const { data: announcements, isLoading } = useCollection<Announcement>(announcementsQuery);
-
-    const handleClearNotification = (id: string, title: string) => {
-        const announcementDoc = doc(firestore, 'announcements', id);
-        deleteDocumentNonBlocking(announcementDoc);
-        toast({
-            title: 'Notification Cleared',
-            description: `The announcement "${title}" has been dismissed.`,
-        });
-    };
 
   return (
     <MobileShell>
@@ -52,7 +39,7 @@ export default function NotificationsPage() {
                 </div>
             ) : announcements && announcements.length > 0 ? announcements.map((note) => (
                 <Card key={note.id} className="relative">
-                    <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2 pr-10">
+                    <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
                         <div className="flex items-center gap-3">
                             <div className="p-2 bg-primary/10 rounded-full">
                                 <Bell className="w-5 h-5 text-primary" />
@@ -66,15 +53,6 @@ export default function NotificationsPage() {
                     <CardContent>
                         <p className="text-sm text-muted-foreground">{note.description}</p>
                     </CardContent>
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="absolute top-2 right-2 h-6 w-6"
-                        onClick={() => handleClearNotification(note.id, note.title)}
-                    >
-                        <X className="w-4 h-4 text-muted-foreground" />
-                        <span className="sr-only">Clear notification</span>
-                    </Button>
                 </Card>
             )) : (
                 <div className="text-center text-muted-foreground py-16">
