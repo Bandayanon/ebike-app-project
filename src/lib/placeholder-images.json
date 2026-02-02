@@ -3,19 +3,19 @@
     {
       "id": "map-mindanao-bg",
       "description": "A colorful illustration of a city map",
-      "imageUrl": "https://images.unsplash.com/photo-1599946347371-e77b561b3b3a?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+      "imageUrl": "https://images.unsplash.com/photo-1446776899648-aa78eefe8ed0?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxjaXR5JTIwbWFwfGVufDB8fHx8MTc2OTk5NzM1Mnww&ixlib=rb-4.1.0&q=80&w=1080",
       "imageHint": "city map"
     },
     {
       "id": "map-stations-bg",
       "description": "A map with several location markers for e-bike stations",
-      "imageUrl": "https://images.unsplash.com/photo-1552853160-8ec65527b252?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxtYXAlMjBzdGF0aW9uc3xlbnwwfHx8fDE3NjgzMTAwMjl8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageUrl": "https://images.unsplash.com/photo-1736117705769-8486f24ed58a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxtYXAlMjBzdGF0aW9uc3xlbnwwfHx8fDE3NzAwMDA0MDJ8MA&ixlib=rb-4.1.0&q=80&w=1080",
       "imageHint": "map stations"
     },
     {
       "id": "user-avatar",
       "description": "Placeholder for user avatar",
-      "imageUrl": "https://images.unsplash.com/photo-1640960543409-dbe56ccc30e2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxwcm9maWxlJTIwYXZhdGFyfGVufDB8fHx8MTc2ODMwMjcxM3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageUrl": "https://images.unsplash.com/photo-1704726135027-9c6f034cfa41?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxwcm9maWxlJTIwYXZhdGFyfGVufDB8fHx8MTc2OTk3MzQyNXww&ixlib=rb-4.1.0&q=80&w=1080",
       "imageHint": "profile avatar"
     }
   ]
