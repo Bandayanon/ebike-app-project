@@ -1,43 +1,29 @@
 /**
- * @fileoverview Firestore Security Rules for the E-Bike Navigator Admin Panel
- * @version 1.0
+ * @fileoverview Firestore Security Rules for the E-Bike Navigator Application
+ * @version 2.0
  *
  * @description
- * This ruleset provides security for the Firestore database backing the E-Bike Navigator
- * admin panel. It is designed with a high-security posture, assuming that administrative
- * users are managed out-of-band by developers and cannot be created or deleted via the
- * application's client-side interface.
+ * This ruleset provides comprehensive security for the entire E-Bike Navigator application,
+ * including the mobile client and the administrator panel. It supports user-specific data,
+ * shared resources like bikes, and admin-level oversight.
  *
  * @philosophy
- * Core Philosophy: The security model is based on strict user ownership. Authenticated
- * administrators can only access their own account information. All other actions,
- * including listing all admins or creating new ones, are explicitly denied to prevent
- * unauthorized data access and user enumeration.
- *
- * Data Structure: The database contains a single top-level collection, `/admin_accounts`,
- * where each document ID corresponds to the Firebase Authentication UID of an administrator.
+ * Core Philosophy: The security model is based on a combination of strict user ownership
+ * and role-based access for administrators. Users have full control over their own
+ * data, while admins have read-only access to aggregate data for analytics and monitoring.
+ * Write access for admins is limited to prevent accidental data corruption.
  *
  * Key Security Decisions:
- * - Admin Creation: Administrator accounts cannot be created from the client application.
- *   This must be done by developers using the Firebase Admin SDK, which bypasses
- *   security rules. This is a critical security measure to prevent unauthorized
- *   privilege escalation.
- * - No Listing: The ability to list all documents in the `/admin_accounts` collection
- *   is disabled to prevent attackers from discovering all administrator accounts.
- * - Strict Ownership: All read and update operations are strictly limited to the
- *   owner of the document. An admin can only see and edit their own data.
- * - Deletion Disabled: Client-side deletion of admin accounts is prohibited to
- *   prevent accidental or malicious removal of essential user accounts.
- * - Domain Restriction: The user request to restrict access to a specific domain
- *   cannot be reliably enforced within Firestore Security Rules for web clients. This
- *   type of restriction should be implemented using Firebase Hosting configurations
- *   or application-level logic.
- *
- * @denormalization
- * Denormalization for Authorization: This ruleset does not require complex
- * denormalization. The primary authorization key—the user's UID—is used as the
- * document ID, enabling direct, performant ownership checks without needing extra
- * database reads.
+ * - Admin Role: An "admin" is defined as any user whose UID exists as a document ID in
+ *   the `/admin_accounts` collection. This provides a flexible but secure way to manage roles.
+ * - Admin Creation: Administrator accounts CANNOT be created from the client. This must be
+ *   done by developers using the Firebase Admin SDK to prevent privilege escalation.
+ * - User Data Privacy: Users can only read and write to their own documents in the `/users`
+ *   collection and its subcollections. Admins can GET individual user records but cannot LIST
+ *   the entire user base to protect privacy.
+ * - Aggregate Data for Admins: Admins are granted broad read access to the `bikes` collection
+ *   and a collection group read on `rides` to power the dashboard analytics.
+ * - Immutable History: Ride history records are immutable once created.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -47,79 +33,73 @@ service cloud.firestore {
     // Helper Functions
     // ------------------------------------------------------------------------
 
-    /**
-     * Checks if the user is authenticated.
-     */
     function isSignedIn() {
       return request.auth != null;
     }
 
-    /**
-     * Checks if the currently signed-in user's UID matches the provided userId.
-     * This is the fundamental check for document ownership.
-     */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
     /**
-     * Checks for ownership on an existing document. Used for update and delete
-     * operations to prevent acting on non-existent data.
+     * Checks if the requesting user is an administrator by verifying their
+     * UID exists in the admin_accounts collection. This is the cornerstone
+     * of the role-based access control.
      */
-    function isExistingOwner(userId) {
-      return isOwner(userId) && resource != null;
-    }
-
-    /**
-     * On update, ensures the document's internal 'id' field, which links it
-     * to the auth UID, is not modified. This maintains relational integrity.
-     */
-    function isDataConsistentOnUpdate(adminAccountId) {
-      return request.resource.data.id == adminAccountId;
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/admin_accounts/$(request.auth.uid));
     }
 
 
     // ------------------------------------------------------------------------
-    // Collection Rules: /admin_accounts
+    // Collection Rules
     // ------------------------------------------------------------------------
 
     /**
-     * @description
-     * Secures administrator account documents. Admins can only read and update
-     * their own account information. Creation, deletion, and listing of accounts
-     * by clients are strictly forbidden.
-     *
-     * @path
-     * /admin_accounts/{adminAccountId}
-     *
-     * @allow
-     * (get) An authenticated admin (`auth.uid: 'admin_user_123'`) reading their own
-     *       document at `/admin_accounts/admin_user_123`.
-     * @allow
-     * (update) An authenticated admin (`auth.uid: 'admin_user_123'`) updating their
-     *          own document at `/admin_accounts/admin_user_123`.
-     *
-     * @deny
-     * (list) Any user attempting to list documents in `/admin_accounts`.
-     * @deny
-     * (create) Any user attempting to create a new admin account document.
-     * @deny
-     * (get) An admin (`auth.uid: 'admin_user_123'`) trying to read another admin's
-     *       document at `/admin_accounts/admin_user_456`.
-     *
-     * @principle
-     * Enforces a strict ownership model for highly sensitive user data and prevents
-     * user enumeration by disallowing list operations.
+     * Secures administrator account documents. Admins can only read their
+     * own data. All other access is denied.
      */
     match /admin_accounts/{adminAccountId} {
-      // READ: Allow an admin to get their own account document. Deny listing all accounts.
       allow get: if isOwner(adminAccountId);
-      allow list: if false;
+      allow list, create, delete: if false;
+      allow update: if isOwner(adminAccountId) && request.resource.data.id == adminAccountId;
+    }
 
-      // WRITE: Deny creation and deletion. Allow an admin to update their own document.
-      allow create: if false;
-      allow update: if isExistingOwner(adminAccountId) && isDataConsistentOnUpdate(adminAccountId);
-      allow delete: if false;
+    /**
+     * Secures the main user data collection.
+     */
+    match /users/{userId} {
+      // Users can create, read, and update their own profile document.
+      // Admins are allowed to get individual user docs, but not list them.
+      allow create: if isOwner(userId);
+      allow get: if isOwner(userId) || isAdmin();
+      allow update: if isOwner(userId);
+      allow list, delete: if false;
+    }
+
+    /**
+     * Secures the ride history subcollection for each user.
+     * This rule structure also enables collection group queries by admins.
+     */
+    match /users/{userId}/rides/{rideId} {
+      // Users can create their own ride history entries.
+      allow create: if isOwner(userId);
+      // Users can read their own ride history. Admins can read all rides for analytics.
+      allow read: if isOwner(userId) || isAdmin();
+      // Ride history is immutable.
+      allow update, delete: if false;
+    }
+
+    /**
+     * Secures the shared collection of all e-bikes.
+     */
+    match /bikes/{bikeId} {
+      // Any signed-in user can read bike data (for the map and ride status).
+      allow read: if isSignedIn();
+      // Any signed-in user can update a bike document (to start/end a ride).
+      // Admins can also update bikes (e.g., to set maintenance status).
+      // The application logic is responsible for the integrity of these writes.
+      allow write: if isSignedIn();
     }
   }
 }

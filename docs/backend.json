@@ -6,25 +6,49 @@
       "type": "object",
       "description": "Represents an administrator account for managing the E-Bike Navigator system.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the admin account."
-        },
-        "username": {
-          "type": "string",
-          "description": "Username for the admin account."
-        },
-        "email": {
-          "type": "string",
-          "description": "Email address for the admin account.",
-          "format": "email"
-        }
+        "id": { "type": "string", "description": "Unique identifier for the admin account, matches Firebase Auth UID." },
+        "username": { "type": "string", "description": "Username for the admin account." },
+        "email": { "type": "string", "description": "Email address for the admin account.", "format": "email" }
       },
-      "required": [
-        "id",
-        "username",
-        "email"
-      ]
+      "required": ["id", "username", "email"]
+    },
+    "UserProfile": {
+      "title": "User Profile",
+      "type": "object",
+      "description": "Represents a public user of the E-Bike application.",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier for the user, matches Firebase Auth UID." },
+        "username": { "type": "string", "description": "Public display name for the user." },
+        "email": { "type": "string", "description": "User's email address.", "format": "email" },
+        "balance": { "type": "number", "description": "User's current wallet balance in PHP." },
+        "avatarUrl": { "type": "string", "description": "URL for the user's profile picture.", "format": "uri" }
+      },
+      "required": ["id", "username", "email", "balance"]
+    },
+    "Bike": {
+      "title": "E-Bike",
+      "type": "object",
+      "description": "Represents a single E-Bike in the fleet.",
+      "properties": {
+        "bikeCode": { "type": "string", "description": "A short, unique, user-facing identifier for the bike." },
+        "status": { "type": "string", "enum": ["available", "in_use", "maintenance"], "description": "The current status of the bike." },
+        "currentUserId": { "type": "string", "description": "The UID of the user currently riding the bike, if any." },
+        "startTime": { "type": "string", "format": "date-time", "description": "Timestamp for when the current ride started." },
+        "paidDuration": { "type": "number", "description": "The duration in minutes the user has currently paid for." }
+      },
+      "required": ["bikeCode", "status"]
+    },
+    "Ride": {
+      "title": "Ride",
+      "type": "object",
+      "description": "Represents a completed ride session for a user.",
+      "properties": {
+        "bikeCode": { "type": "string", "description": "The identifier of the bike that was ridden." },
+        "startTime": { "type": "string", "format": "date-time", "description": "Timestamp for when the ride started." },
+        "endTime": { "type": "string", "format": "date-time", "description": "Timestamp for when the ride ended." },
+        "durationInSeconds": { "type": "number", "description": "Total duration of the ride in seconds." }
+      },
+      "required": ["bikeCode", "startTime", "endTime", "durationInSeconds"]
     }
   },
   "auth": {
@@ -34,24 +58,21 @@
     ]
   },
   "firestore": {
-    "structure": [
-      {
-        "path": "/admin_accounts/{adminAccountId}",
-        "definition": {
-          "entityName": "AdminAccount",
-          "schema": {
-            "$ref": "#/backend/entities/AdminAccount"
-          },
-          "description": "Collection for storing administrator accounts for the E-Bike Navigator admin panel. Accounts are created and managed directly by developers.",
-          "params": [
-            {
-              "name": "adminAccountId",
-              "description": "The unique identifier for the admin account; same as the 'id' property within the document."
-            }
-          ]
-        }
-      }
-    ],
-    "reasoning": "This design prioritizes security and scalability for the E-Bike Navigator application, particularly focusing on the admin panel. Because the Admin panel is exclusive to a private local host website, and only login is required, a simple collection is created to allow logins via email and username. Due to the explicit requirement that registration can only be done via developers, the admin accounts will be created directly using the Firebase Admin SDK which bypasses rules (since rules cannot create new documents). All operations on these documents will be performed by authenticated administrators; standard Firebase Authentication (email/password) will be used for administrator sign-in.\n\nThe structure includes one collection:\n\n1.  `/admin_accounts`: This collection holds administrator account information. The `id` field serves as the document ID. The collection's simplicity reflects its limited functionality (login only, admin-managed accounts)."
+    "/admin_accounts/{adminAccountId}": {
+      "schema": { "$ref": "#/entities/AdminAccount" },
+      "description": "Stores administrator accounts. Managed by developers."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Stores public user profiles and wallet balances."
+    },
+    "/users/{userId}/rides/{rideId}": {
+      "schema": { "$ref": "#/entities/Ride" },
+      "description": "A log of all completed rides for a specific user."
+    },
+    "/bikes/{bikeId}": {
+      "schema": { "$ref": "#/entities/Bike" },
+      "description": "Tracks the status and location of every bike in the fleet."
+    }
   }
 }

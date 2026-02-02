@@ -60,16 +60,8 @@ export default function AdminLayout({
   };
 
   const getPageTitle = () => {
-    switch (pathname) {
-      case '/admin':
-        return 'Dashboard';
-      case '/admin/bike-log':
-        return 'Bike Log';
-      case '/admin/notifications':
-        return 'Notifications';
-      default:
-        return 'Admin';
-    }
+    const item = navItems.find(item => item.href === pathname);
+    return item ? item.label : 'Admin';
   };
 
   return (

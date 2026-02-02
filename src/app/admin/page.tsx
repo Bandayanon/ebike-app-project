@@ -4,20 +4,11 @@ import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, collectionGroup, getDocs, query, Timestamp } from 'firebase/firestore';
-import { onAuthStateChanged, User, signOut } from 'firebase/auth';
-import { Button } from '@/components/ui/button';
+import { onAuthStateChanged, User } from 'firebase/auth';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Bike, Wrench, PlayCircle, DollarSign, User as UserIcon } from 'lucide-react';
+import { Bike, Wrench, PlayCircle, DollarSign } from 'lucide-react';
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { subDays, format } from 'date-fns';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { useToast } from '@/hooks/use-toast';
 
 interface Bike {
@@ -52,7 +43,7 @@ export default function AdminDashboard() {
   const { toast } = useToast();
 
   const bikesQuery = useMemoFirebase(() => collection(firestore, 'bikes'), [firestore]);
-  const { data: bikes, isLoading: bikesLoading, error: bikesError } = useCollection<Bike>(bikesQuery);
+  const { data: bikes, isLoading: bikesLoading } = useCollection<Bike>(bikesQuery);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
@@ -196,7 +187,7 @@ export default function AdminDashboard() {
                     <DollarSign className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                    <div className="text-2xl font-bold">₱{revenueData?.totalHistoricalRevenue.toFixed(2) || '0.00'}</div>
+                    <div className="text-2xl font-bold">₱{(revenueData?.totalHistoricalRevenue || 0).toFixed(2)}</div>
                     <p className="text-xs text-muted-foreground">From all completed rides</p>
                 </CardContent>
             </Card>
