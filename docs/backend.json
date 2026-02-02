@@ -4,13 +4,15 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "AdminAccount",
       "type": "object",
-      "description": "Represents an administrator account for managing the E-Bike Navigator system.",
+      "description": "Represents an administrator account for managing the E-Bike Navigator system. This collection is entirely separate from the main 'users' collection. An admin's existence in this collection grants them specific privileges across the app.",
       "properties": {
         "id": { "type": "string", "description": "Unique identifier for the admin account, matches Firebase Auth UID." },
-        "username": { "type": "string", "description": "Username for the admin account." },
-        "email": { "type": "string", "description": "Email address for the admin account.", "format": "email" }
+        "name": { "type": "string", "description": "The admin's full name." },
+        "email": { "type": "string", "description": "Email address for the admin account.", "format": "email" },
+        "phoneNumber": { "type": "string", "description": "The admin's phone number, preferably in PH format." },
+        "avatarUrl": { "type": "string", "description": "URL for the admin's profile picture.", "format": "uri" }
       },
-      "required": ["id", "username", "email"]
+      "required": ["id", "name", "email"]
     },
     "UserProfile": {
       "title": "User Profile",

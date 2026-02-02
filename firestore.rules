@@ -63,7 +63,7 @@ service cloud.firestore {
       allow get: if isOwner(adminAccountId);
       allow create: if isOwner(adminAccountId);
       allow list, delete: if false;
-      allow update: if isOwner(adminAccountId) && request.resource.data.id == adminAccountId;
+      allow update: if isOwner(adminAccountId);
     }
 
     /**

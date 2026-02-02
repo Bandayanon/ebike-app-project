@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { LayoutDashboard, Bike, Bell, PanelLeft, User as UserIcon, PlusCircle, MapPin, Megaphone } from 'lucide-react';
+import { LayoutDashboard, Bike, Bell, PanelLeft, User as UserIcon, PlusCircle, MapPin, Megaphone, Settings } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
@@ -14,8 +14,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useAuth } from '@/firebase';
+import { useAuth, useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { signOut } from 'firebase/auth';
+import { doc } from 'firebase/firestore';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 const navItems = [
   { href: '/admin', icon: LayoutDashboard, label: 'Dashboard' },
@@ -41,6 +43,10 @@ const NavItem = ({ href, icon: Icon, label }: { href: string; icon: React.Elemen
   );
 };
 
+interface AdminProfile {
+    name?: string;
+    avatarUrl?: string;
+}
 
 export default function AdminLayout({
   children,
@@ -50,6 +56,15 @@ export default function AdminLayout({
   const pathname = usePathname();
   const auth = useAuth();
   const router = useRouter();
+  const { user } = useUser();
+  const firestore = useFirestore();
+
+  const adminDocRef = useMemoFirebase(() => {
+    if (!user) return null;
+    return doc(firestore, 'admin_accounts', user.uid);
+  }, [firestore, user]);
+
+  const { data: adminProfile } = useDoc<AdminProfile>(adminDocRef);
   
   if (pathname === '/admin/login') {
     return <>{children}</>;
@@ -63,6 +78,7 @@ export default function AdminLayout({
   };
 
   const getPageTitle = () => {
+    if (pathname === '/admin/profile') return 'Profile Settings';
     const item = navItems.find(item => item.href === pathname);
     return item ? item.label : 'Admin';
   };
@@ -120,17 +136,29 @@ export default function AdminLayout({
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button
+                <Button
                 variant="ghost"
                 size="icon"
                 className="rounded-full border w-8 h-8"
-              >
-                <UserIcon className="h-4 w-4" />
+                >
+                <Avatar className="h-8 w-8">
+                    <AvatarImage src={adminProfile?.avatarUrl} alt={adminProfile?.name} />
+                    <AvatarFallback>
+                        <UserIcon className="h-4 w-4" />
+                    </AvatarFallback>
+                </Avatar>
                 <span className="sr-only">Toggle user menu</span>
-              </Button>
+                </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuLabel>My Account</DropdownMenuLabel>
+              <DropdownMenuLabel>{adminProfile?.name || 'My Account'}</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+               <DropdownMenuItem asChild>
+                    <Link href="/admin/profile">
+                        <Settings className="mr-2 h-4 w-4" />
+                        <span>Profile Settings</span>
+                    </Link>
+                </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleLogout}>Logout</DropdownMenuItem>
             </DropdownMenuContent>
