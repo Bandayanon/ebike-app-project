@@ -147,7 +147,7 @@ export default function ScanPage() {
                         <span>Enter Bike ID</span>
                     </CardTitle>
                     <CardDescription>
-                        If scanning isn't working, type the ID manually.
+                        Enter the Bike ID written in the handlebars
                     </CardDescription>
                 </CardHeader>
                 <CardContent>

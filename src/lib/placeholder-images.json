@@ -2,9 +2,9 @@
   "placeholderImages": [
     {
       "id": "map-mindanao-bg",
-      "description": "A bird's eye view of Mindanao, Philippines",
-      "imageUrl": "https://images.unsplash.com/photo-1596721114256-5c62da4398e9?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
-      "imageHint": "Mindanao island"
+      "description": "A flat street view map background",
+      "imageUrl": "https://images.unsplash.com/photo-1528747045269-390a33c2f62f?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+      "imageHint": "street map"
     },
     {
       "id": "map-stations-bg",
