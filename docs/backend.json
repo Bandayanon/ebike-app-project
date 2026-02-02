@@ -82,11 +82,11 @@
   "firestore": {
     "/admin_accounts/{adminAccountId}": {
       "schema": { "$ref": "#/entities/AdminAccount" },
-      "description": "Stores administrator accounts. Managed by developers."
+      "description": "Stores administrator accounts. This collection is entirely separate from the main 'users' collection. An admin's existence in this collection grants them specific privileges across the app."
     },
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserProfile" },
-      "description": "Stores public user profiles and wallet balances."
+      "description": "Stores public user profiles and wallet balances. Administrators have read-only access to this data for support and monitoring purposes, but the data is structurally separate from admin accounts."
     },
     "/users/{userId}/rides/{rideId}": {
       "schema": { "$ref": "#/entities/Ride" },
