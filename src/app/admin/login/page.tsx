@@ -65,7 +65,22 @@ export default function AdminLoginPage() {
 
   const handleLogin = async (data: LoginFormValues) => {
     try {
-      await signInWithEmailAndPassword(auth, data.email, data.password);
+      const userCredential = await signInWithEmailAndPassword(auth, data.email, data.password);
+      const user = userCredential.user;
+
+      // Ensure the admin account document exists.
+      // This will fix accounts created before the registration logic was updated.
+      const adminAccountRef = doc(firestore, 'admin_accounts', user.uid);
+      const username = user.email!.split('@')[0] || 'admin';
+      
+      // Use setDoc with merge to create if not exists, or update if it does.
+      // This is safe because the rules allow an owner to write to their own document.
+      setDocumentNonBlocking(adminAccountRef, {
+          id: user.uid,
+          email: user.email,
+          username: username
+      }, { merge: true });
+      
       toast({ title: 'Login Successful', description: 'Welcome to the Admin Panel!' });
       router.push('/admin');
     } catch (error: any) {
