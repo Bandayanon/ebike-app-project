@@ -70,7 +70,6 @@ export default function ScanPage() {
         return;
     }
 
-    form.formState.isSubmitting = true;
     toast({
       title: "Looking up bike...",
       description: `Searching for bike with ID: ${data.bikeId}`,
@@ -127,8 +126,6 @@ export default function ScanPage() {
             title: "An Error Occurred",
             description: "Could not start the ride. Please try again.",
         });
-    } finally {
-        form.formState.isSubmitting = false;
     }
   };
 
