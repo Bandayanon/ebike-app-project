@@ -17,8 +17,6 @@ const stations = [
     { name: "People's Park Station", distance: "0.8 km", bikes: 5, available: true },
     { name: "SM Lanang Premier", distance: "2.5 km", bikes: 12, available: true },
     { name: "Gaisano Mall of Davao", distance: "3.1 km", bikes: 8, available: true },
-    { name: "Ateneo de Davao University", distance: "1.5 km", bikes: 0, available: false },
-    { name: "Davao City Hall", distance: "1.2 km", bikes: 3, available: true },
 ];
 
 
