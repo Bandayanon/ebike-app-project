@@ -61,7 +61,8 @@ service cloud.firestore {
      */
     match /admin_accounts/{adminAccountId} {
       allow get: if isOwner(adminAccountId);
-      allow list, create, delete: if false;
+      allow create: if isOwner(adminAccountId);
+      allow list, delete: if false;
       allow update: if isOwner(adminAccountId) && request.resource.data.id == adminAccountId;
     }
 

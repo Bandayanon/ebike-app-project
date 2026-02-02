@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { signInWithEmailAndPassword, onAuthStateChanged, createUserWithEmailAndPassword } from 'firebase/auth';
+import { doc } from 'firebase/firestore';
 import { Bike } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -13,8 +14,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useAuth } from '@/firebase';
+import { useAuth, useFirestore } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
+import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 const loginSchema = z.object({
   email: z.string().email({ message: 'Invalid email address.' }),
@@ -34,6 +36,7 @@ const ADMIN_EMAIL_CHECK = '@ebike.com'; // We can use this to check if user is a
 
 export default function AdminLoginPage() {
   const auth = useAuth();
+  const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
@@ -76,7 +79,19 @@ export default function AdminLoginPage() {
 
   const handleRegister = async (data: RegisterFormValues) => {
     try {
-        await createUserWithEmailAndPassword(auth, data.email, data.password);
+        const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
+        const user = userCredential.user;
+
+        // Create the admin account document so the isAdmin() rule works
+        const adminAccountRef = doc(firestore, 'admin_accounts', user.uid);
+        const username = data.email.split('@')[0] || 'admin';
+        
+        setDocumentNonBlocking(adminAccountRef, {
+            id: user.uid,
+            email: data.email,
+            username: username
+        }, {});
+
         toast({ title: 'Registration Successful', description: 'Welcome to the Admin Panel!' });
         router.push('/admin');
     } catch (error: any) {
