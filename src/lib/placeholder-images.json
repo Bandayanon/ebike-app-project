@@ -2,8 +2,8 @@
   "placeholderImages": [
     {
       "id": "map-mindanao-bg",
-      "description": "A clean, top-down view of city streets",
-      "imageUrl": "https://images.unsplash.com/photo-1533423956974-9e4a3b43b358?w=800&q=80",
+      "description": "A map with several location markers for e-bike stations",
+      "imageUrl": "https://images.unsplash.com/photo-1736117705769-8486f24ed58a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxtYXAlMjBzdGF0aW9uc3xlbnwwfHx8fDE3NzAwMDA0MDJ8MA&ixlib=rb-4.1.0&q=80&w=1080",
       "imageHint": "street map"
     },
     {
